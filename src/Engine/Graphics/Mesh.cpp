@@ -21,7 +21,7 @@ Mesh::Mesh(std::vector<Vertex> vertices, const std::vector<unsigned>& indices, s
 	mVertexArray = std::make_unique<VertexArray>(VertexBuffer(mVertices), IndexBuffer(indices));
 
 	calculateBoundingSphere();
-	LOG_TRACE(logging::gGraphicsLogger, "Mesh '{}' created with {} vertices and {} indices.", mName, mVertices.size(), mVertexArray->getIndexBuffer() ? mVertexArray->getIndexBuffer()->getCount() : 0);
+	LOG_TRACE(logging::gGraphicsLogger, "Mesh '{}' created with {} vertices and {} indices.", mName, mVertices.size(), mVertexArray->getIndexBuffer().getCount());
 }
 
 Mesh::~Mesh()

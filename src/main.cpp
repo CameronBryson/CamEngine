@@ -2,16 +2,8 @@
 #include "Engine/Managers/GameManager.hpp"
 #include "Engine/Util/Logging.hpp"
 #include "TestScene.hpp"
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-#include <wtypes.h>
 #include <iostream>
 #include <filesystem>
-extern "C" {
-	_declspec(dllexport) DWORD NvOptimusEnablement = 1;
-	_declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
-}
-
 
 int main()
 {

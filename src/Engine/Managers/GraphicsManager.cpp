@@ -1,6 +1,7 @@
 #include "pch.hpp"
 #include "EngineUtil.hpp"
 #include "GraphicsManager.hpp"
+#include "Engine/Graphics/StartupShaders.hpp"
 #include <filesystem>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -19,29 +20,20 @@ GraphicsManager::~GraphicsManager()
 
 void GraphicsManager::loadResources()
 {
-	loadShader("Shaders/skybox.vert", "Shaders/skybox.frag", "Skybox");
-	loadShader("Shaders/shadowmap.vert", "Shaders/shadowmap.frag", "ShadowMap");
-	loadShader("Shaders/pointshadow.vert", "Shaders/pointshadow.frag", "Shaders/pointshadow.geom", "PointShadowMap");
-	loadShader("Shaders/hdr.vert", "Shaders/hdr.frag", "HDR");
-	loadShader("Shaders/bloomblur.vert", "Shaders/bloomblur.frag", "BloomBlur");
-	loadShader("Shaders/gbuffer.vert", "Shaders/gbuffer.frag", "GBuffer");
-	loadShader("Shaders/deferred.vert", "Shaders/deferred.frag", "Deferred");
-	loadShader("Shaders/ssao.vert", "Shaders/ssao.frag", "SSAO");
-	loadShader("Shaders/ssaoblur.vert", "Shaders/ssaoblur.frag", "SSAOBlur");
-	loadShader("Shaders/fxaa.vert", "Shaders/fxaa.frag", "FXAA");
-	loadShader("Shaders/taa.vert", "Shaders/taa.frag", "TAA");
-	loadShader("Shaders/bloomextract.vert", "Shaders/bloomextract.frag", "BloomExtract");
-	loadShader("Shaders/ssr.vert", "Shaders/ssr.frag", "SSR");
-	loadShader("Shaders/forward.vert", "Shaders/forward.frag", "Forward");
-	auto equirectCubemapShader = loadShader("Shaders/cubemap.vert", "Shaders/equirect_to_cubemap.frag", "equirectangularToCubemap");
-	auto irradianceShader = loadShader("Shaders/cubemap.vert", "Shaders/irradiance.frag", "irradiance");
-	auto prefilterShader = loadShader("Shaders/cubemap.vert", "Shaders/prefilter.frag", "prefilter");
-	auto brdfShader = loadShader("Shaders/brdf.vert", "Shaders/brdf.frag", "brdf");
+	for (const auto& shader : STARTUP_SHADERS)
+	{
+		const std::string name(shader.name);
+		if (shader.geometry.empty())
+			loadShader(shader.vertex, shader.fragment, name);
+		else
+			loadShader(shader.vertex, shader.fragment, shader.geometry, name);
+	}
 
 	loadModel("../assets/Helmet/DamagedHelmet.gltf", "Helmet");
 	loadModel("../assets/Sponza/Sponza.gltf", "Sponza");
 	loadModel("../assets/scene.gltf", "Glass");
-	loadEnvironmentMap("default", "../assets/newport_loft.hdr", equirectCubemapShader, irradianceShader, prefilterShader, brdfShader);
+	loadEnvironmentMap("default", "../assets/newport_loft.hdr", getShader("equirectangularToCubemap"),
+					   getShader("irradiance"), getShader("prefilter"), getShader("brdf"));
 
 
 }

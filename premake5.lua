@@ -1,30 +1,44 @@
 include "dependencies/conandeps.premake5.lua"
 
+newoption {
+    trigger = "verification",
+    value = "MODE",
+    description = "Generate an isolated build with verification fixtures",
+    allowed = {
+        { "baseline", "Normal compiler settings" },
+        { "trace", "Compile with all spdlog calls enabled" }
+    }
+}
+
+local verification = _OPTIONS["verification"]
+local output = verification and ("build/verification/" .. verification) or "build"
+
 workspace "CamEngine"
     configurations { "Debug", "Release" }
     architecture "x64"
+    if verification then
+        location(output)
+    end
 
-    project "CamEngine"
+    local function configureEngineBuild()
         kind "ConsoleApp"
         language "C++"
         cppdialect "C++latest"
 
-        targetdir   "build/%{cfg.buildcfg}/bin"
-        objdir      "build/%{cfg.buildcfg}/obj"
-        
-        location "./src"
+        targetdir(output .. "/%{cfg.buildcfg}/bin")
+        objdir(output .. "/%{cfg.buildcfg}/obj")
 
         pchheader "pch.hpp"
         pchsource "src/pch.cpp"
         includedirs {
-            "%{prj.location}",
-            "%{prj.location}/**"  
+            "src",
+            "src/**"
         }
         
         files {
-            "%{prj.location}/**.h",
-            "%{prj.location}/**.hpp",
-            "%{prj.location}/**.cpp"
+            "src/**.h",
+            "src/**.hpp",
+            "src/**.cpp"
         }
 
         flags {
@@ -58,3 +72,23 @@ workspace "CamEngine"
 
         conan_setup()
         linkoptions { "/IGNORE:4099" }
+
+        if verification == "trace" then
+            defines { "SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE" }
+        end
+    end
+
+    project "CamEngine"
+        location(verification and output or "src")
+        configureEngineBuild()
+
+    if verification then
+        project "CamEngineVerification"
+            location(output)
+            configureEngineBuild()
+            removefiles { "src/main.cpp" }
+            files { "tests/**.cpp" }
+            filter "files:tests/STransformHeader.cpp"
+                flags { "NoPCH" }
+            filter {}
+    end

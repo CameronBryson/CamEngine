@@ -2,7 +2,10 @@
 
 #include <glm/mat4x4.hpp>
 #include <entt/entity/registry.hpp>
+
 class BaseScene;
+struct CTransform;
+
 class STransform
 {
 public:

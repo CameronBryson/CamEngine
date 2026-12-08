@@ -2,7 +2,7 @@
 
 [Issue index](README.md) · [Roadmap](roadmap.md) · [Verification](verification.md) · [Progress and handoff](progress.md)
 
-Planning baseline is `b07dcd26ad303625a2eedcac58066b84db26ee36` on `AI-`. This page owns implementation state. The issue chapters retain evidence, rationale and detailed acceptance tests. All listed checks are future acceptance criteria for changes. Earlier reproductions are in the [audit record](audit-record.md#new-verification).
+Planning baseline is `b07dcd26ad303625a2eedcac58066b84db26ee36` on `AI-`. This page owns implementation state. The issue chapters retain evidence, rationale and detailed acceptance tests. Verification results are recorded in the [session handoff](progress.md). Earlier reproductions are in the [audit record](audit-record.md#new-verification).
 
 - **Status** `Planned`, `Assess`, `In progress`, `Implemented`, `Verified`, `Blocked`, `Deferred`, or `Merged`. `Assess` means measure before deciding whether an optimization earns an implementation. `Implemented` means changed but not fully verified. `Deferred` and `Merged` require a reason or target in the [progress log](progress.md).
 
@@ -16,10 +16,10 @@ Planning baseline is `b07dcd26ad303625a2eedcac58066b84db26ee36` on `AI-`. This p
 
 ### [R01](batches/foundations.md#r01) · Reproducible verification baseline
 
-- [CE-BLD-001](build.md#ce-bld-001) · Bootstrap can continue after dependency installation fails. **Planned** · P2 · Medium · S. **Verify** Fake Debug or Release Conan failure stops generation and returns its error. Repo-relative invocation works from elsewhere.
-- [CE-BLD-003](build.md#ce-bld-003) · Compile-time TRACE exposes invalid IndexBuffer access. **Planned** · P2 · Low · S. **Verify** Compile every translation unit with SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE.
-- [CE-BLD-004](build.md#ce-bld-004) · STransform header depends on an unrelated include order. **Planned** · P3 · Low · S. **Verify** Compile a header-first STransform translation unit and keep the normal build green.
-- [CE-BLD-006](build.md#ce-bld-006) · Build coverage stops before runtime and CPU–GLSL contracts. **Planned** · P1 · Medium · L. After [CE-BLD-001](build.md#ce-bld-001), [CE-BLD-003](build.md#ce-bld-003), [CE-BLD-004](build.md#ce-bld-004). **Verify** Document and run Debug/Release, CPU regression, explicit shader link and minimal hidden GL checks. Record CI runner results or the CI gap.
+- [CE-BLD-001](build.md#ce-bld-001) · Bootstrap can continue after dependency installation fails. **Verified** · P2 · Medium · S. **Result** Absolute `PATH` lookup and `PATHEXT` order passed from an unrelated directory. Both Conan failure cases and Premake failure stop the sequence and propagate their exit code. [Independent evidence](progress.md#r01-acceptance-2026-12-08)
+- [CE-BLD-003](build.md#ce-bld-003) · Compile-time TRACE exposes invalid IndexBuffer access. **Verified** · P2 · Low · S. **Result** Both configurations compile with `SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE`. Runtime filtering and the mesh index count passed. [Independent evidence](progress.md#r01-acceptance-2026-12-08)
+- [CE-BLD-004](build.md#ce-bld-004) · STransform header depends on an unrelated include order. **Verified** · P3 · Low · S. **Result** Header-only translation unit builds without the PCH in Debug and Release. Both ordinary builds passed. [Independent evidence](progress.md#r01-acceptance-2026-12-08)
+- [CE-BLD-006](build.md#ce-bld-006) · Build coverage stops before runtime and CPU–GLSL contracts. **Implemented** · P1 · Medium · L. After [CE-BLD-001](build.md#ce-bld-001), [CE-BLD-003](build.md#ce-bld-003), [CE-BLD-004](build.md#ce-bld-004). **Result** The local milestone passed independent review, including concurrent and nested runs, workspace cleanup, GPU exports and ordinary smoke. Hosted CPU CI and designated GPU CI remain open. [Independent evidence](progress.md#r01-acceptance-2026-12-08) · [Review backlog](#r01-review-backlog)
 
 ### [R02](batches/foundations.md#r02) · Logging startup and configuration
 
@@ -174,6 +174,12 @@ Planning baseline is `b07dcd26ad303625a2eedcac58066b84db26ee36` on `AI-`. This p
 
 - [CE-BLD-007](build.md#ce-bld-007) · Hardware and platform requirements are implicit. **Planned** · P3 · Low · S. After [CE-BLD-002](build.md#ce-bld-002). **Verify** Publish and enforce the supported Windows/x64/GL/AVX2 contract with clear capability diagnostics.
 - [CE-BLD-008](build.md#ce-bld-008) · Dependency resolution is only partially reproducible. **Planned** · P3 · Low · M. After [CE-BLD-001](build.md#ce-bld-001), [CE-BLD-007](build.md#ce-bld-007). **Verify** Exercise supported profiles on a clean host/cache. Lock the resolved graph and verify both builds before pruning unused dependencies.
+
+## R01 review backlog
+
+- **Low severity · High confidence · Batch-related.** The bootstrap stage fixture supplies `conan.cmd` but inherits the worker's `PATHEXT`. A controlled run with `PATHEXT=.EXE` and no other Conan candidate failed before stage propagation could be checked. Give the fixture an explicit extension list for its own stub while retaining the separate production lookup check. Track with [CE-BLD-006](build.md#ce-bld-006). [Fixture](../../tests/verify.py#L89) [Independent evidence](progress.md#r01-acceptance-2026-12-08)
+- **Low severity · High confidence · Out of scope.** The tracked engine and rotating logs had generated changes at review start. Their hashes stayed stable during verification. The existing writable-state work covers the root cause under [CE-BLD-009](build.md#ce-bld-009). [Independent evidence](progress.md#r01-acceptance-2026-12-08)
+- **High confidence · Out of scope.** The baseline reproductions for [CE-RUN-001](runtime.md#ce-run-001), [CE-RUN-003](runtime.md#ce-run-003), [CE-RUN-008](runtime.md#ce-run-008), [CE-RES-008](resources.md#ce-res-008) and [CE-RES-001](resources.md#ce-res-001) remain with their existing severities and implementation batches. [Independent evidence](progress.md#r01-acceptance-2026-12-08)
 
 ## Merged and reserved IDs
 

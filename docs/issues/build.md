@@ -6,11 +6,13 @@
 
 ## CE-BLD-001 — Bootstrap can continue after dependency installation fails
 
-**Classification** Confirmed defect · **Severity** Medium · **Priority** P2 · **Confidence** High · **Status** Open, source-confirmed
+**Classification** Confirmed defect · **Severity** Medium · **Priority** P2 · **Confidence** High · **Baseline evidence** Source-confirmed
 
 `init.py` runs Debug Conan, Release Conan and Premake with `subprocess.run` and ignores their exit codes. Failed installation can leave incomplete or stale `dependencies/`, followed by attempted generation and a successful Python exit. A missing executable instead raises an exception. The script looks for `premake5` through executable resolution even though the repo ships `premake5.exe`, and relative recipe and output paths depend on the invocation directory. The successful fresh generation in this audit used the bundled executable and the populated Conan cache. [Bootstrap](../../init.py#L1) · [Generated include dependency](../../premake5.lua#L1) · [VS Code setup task](../../.vscode/tasks.json#L61)
 
 Resolve the project and bundled tool paths explicitly and propagate stage failures. Low effort. Accept with a temporary caller directory and fake Conan failing Debug and Release in separate cases. Generation must only run after successful setup, and a child failure must cause a nonzero exit with its configuration identified.
+
+R01 stops at the failed stage and returns the reported child exit code. The review follow-up limits Conan lookup to absolute `PATH` directories and preserves Windows `PATHEXT` order. The runner checks that lookup, both Conan failures, Premake failure, and complete generation from an unrelated directory. [R01 evidence](progress.md#r01-review-2026-12-07)
 
 <a id="ce-bld-002"></a>
 
@@ -26,21 +28,25 @@ Use a selected Visual Studio installation/profile with shared generated settings
 
 ## CE-BLD-003 — Compile-time TRACE exposes invalid IndexBuffer access
 
-**Classification** Confirmed defect · **Severity** Low · **Priority** P2 · **Confidence** High · **Status** Open, reproduced with MSVC
+**Classification** Confirmed defect · **Severity** Low · **Priority** P2 · **Confidence** High · **Baseline evidence** Reproduced with MSVC
 
 `Mesh.cpp` treats `getIndexBuffer()` as an optional pointer in a TRACE argument. The getter returns `const IndexBuffer&` and has no pointer or truth-value interface. Default compiled logging discards the call even when runtime log configuration requests Trace. A targeted compile with `SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE` produced C2819 and C2232 at line 24 and a follow-on format diagnostic. [TRACE argument](../../src/Engine/Graphics/Mesh.cpp#L24) · [Getter](../../src/Engine/Graphics/VertexArray.cpp#L90) · [Logging macros](../../src/Engine/Util/Logging.hpp#L63) · [Compile probe](audit-record.md#new-verification)
 
 Use the reference's count. Low effort. Accept with a Trace-enabled compile of all translation units and a runtime check of the effective level. Document compiled filtering separately from environment overrides. Related [CE-RUN-008](runtime.md#ce-run-008).
 
+R01 uses the IndexBuffer reference and verifies both TRACE configurations, logger filtering, and the actual count emitted by the mesh log. [R01 evidence](progress.md#r01-2026-12-07)
+
 <a id="ce-bld-004"></a>
 
 ## CE-BLD-004 — STransform header depends on an unrelated include order
 
-**Classification** Confirmed defect · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** Open, reproduced with a standalone translation unit
+**Classification** Confirmed defect · **Severity** Low · **Priority** P3 · **Confidence** High · **Baseline evidence** Reproduced with a standalone translation unit
 
 `STransform.hpp` uses `CTransform` without including or declaring it. The ordinary source include order sees the type via `BaseScene.hpp` and its renderer headers. A translation unit with only `#include "Engine/Systems/STransform.hpp"` failed with C4430 and C2143 at line 16. [Header](../../src/Engine/Systems/STransform.hpp#L1) · [Include order](../../src/Engine/Scenes/BaseScene.hpp#L1) · [Compile probe](audit-record.md#new-verification)
 
 Declare or include the defining type directly. Low effort. Accept with a standalone compile of the header under the intended flags and add a header-first compile check for externally included engine headers.
+
+R01 forward-declares `CTransform` and checks the standalone header in the normal and TRACE builds with PCH disabled. [R01 evidence](progress.md#r01-2026-12-07)
 
 <a id="ce-bld-005"></a>
 
@@ -56,11 +62,13 @@ Define an explicit resource root and stage the shader/asset tree with the applic
 
 ## CE-BLD-006 — Build coverage stops before runtime and CPU–GLSL contracts
 
-**Classification** Technical debt · **Severity** Medium · **Priority** P1 · **Confidence** High · **Status** Open, tracked build inventory confirmed
+**Classification** Technical debt · **Severity** Medium · **Priority** P1 · **Confidence** High · **Baseline evidence** Tracked build inventory confirmed
 
-The tracked tree declares one executable and has no test target, shader validation target or CI workflow. A successful C++ build can coexist with linked programs using incompatible bindings, broken target routing, and importer or temporal math errors. The default scene also leaves the loaded blended model uninstantiated. Small entry-point probes reproduced resource and GL state defects that an idle smoke run missed. [Build declaration](../../premake5.lua#L3) · [Shader registrations](../../src/Engine/Managers/GraphicsManager.cpp#L20) · [Default model instances](../../src/Engine/Scenes/TestScene.cpp#L34) · [Audit verification](audit-record.md#new-verification)
+The audit baseline declared one executable with no test target, shader validation target or CI workflow. A successful C++ build can coexist with linked programs using incompatible bindings, broken target routing, and importer or temporal math errors. The default scene also leaves the loaded blended model uninstantiated. Small entry-point probes reproduced resource and GL state defects that an idle smoke run missed. [Default model instances](../../src/Engine/Scenes/TestScene.cpp#L34) · [Audit verification](audit-record.md#new-verification)
 
 Build a layered verification path with CPU fixtures, an actual-GL driver fixture and a separately maintained capture suite. Moderate effort and driver/environment risk. Accept when the documented CI profile compiles and tests transform/import contracts, links all registered shader combinations, checks UBO and FBO contracts, and exposes graphics-runner configuration failures.
+
+R01 adds the CPU and opt-in graphics runner. Both suites build the ordinary VS2022 solution in an isolated temporary workspace independent of checkout depth. The runner retains logs by default and can keep the workspace for diagnostics. The graphics fixture and ordinary smoke executable link the same Windows GPU preference exports. Leave this issue open until the CPU suite and the designated graphics suite run in CI. Later batches extend the fixtures to cover their own rendering contracts. [Runner documentation](../technical/build-and-verification.md#reproducible-verification) · [R01 evidence](progress.md#r01-workspace-review-2026-12-07)
 
 <a id="ce-bld-007"></a>
 
