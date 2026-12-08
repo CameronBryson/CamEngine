@@ -2,13 +2,13 @@
 #include "Engine/Managers/GameManager.hpp"
 #include "Engine/Util/Logging.hpp"
 #include "TestScene.hpp"
-#include <iostream>
-#include <filesystem>
+#include <cstdlib>
 
 int main()
 {
 	// Initialize logging first
-	logging::init(logging::LogLevel::Info);
+	if (!logging::init(logging::LogLevel::Info))
+		return EXIT_FAILURE;
 	LOG_INFO(logging::gEngineLogger, "Starting application");
 	
 	
@@ -34,7 +34,6 @@ int main()
 	GameManager::finalShutdown();
 	
 	// Clean up systems
-	LOG_INFO(logging::gEngineLogger, "Shutting down logging system");
 	logging::shutdown();
 	
 	return EXIT_SUCCESS;

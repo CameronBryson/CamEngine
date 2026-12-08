@@ -81,10 +81,9 @@ namespace
 		verifyImportInput(model);
 		using logging::LogLevel;
 		require(logging::getGlobalLevel() == LogLevel::Warn, "Requested global Warn level");
-		expectBaselineFailure("CE-RUN-008", logging::getLoggerLevel("engine") == LogLevel::Info &&
-							  logging::getLoggerLevel("graphics") == LogLevel::Info &&
-							  logging::getLoggerLevel("resource") == LogLevel::Info,
-							  "registered loggers stay at Info after init(Warn)");
+		require(logging::getLoggerLevel("engine") == LogLevel::Warn &&
+				logging::getLoggerLevel("graphics") == LogLevel::Warn &&
+				logging::getLoggerLevel("resource") == LogLevel::Warn, "CE-RUN-008: startup loggers honor Warn");
 		logging::setGlobalLevel(LogLevel::Trace);
 		require(logging::getLoggerLevel("engine") == LogLevel::Trace, "Runtime Trace level");
 		LOG_TRACE(logging::gEngineLogger, "Verification Trace visible");
@@ -92,32 +91,87 @@ namespace
 		LOG_TRACE(logging::gEngineLogger, "Verification Trace filtered");
 		std::cout << "CPU fixtures PASS\n";
 	}
+
+	void verifyLogging(std::string_view scenario)
+	{
+		using logging::LogLevel;
+		if (scenario == "registration-failure")
+		{
+			const auto existing = std::make_shared<spdlog::logger>("resource");
+			spdlog::register_logger(existing);
+			require(!logging::init(LogLevel::Warn), "Duplicate name must fail initialization");
+			require(!spdlog::get("engine") && !spdlog::get("graphics") && spdlog::get("resource") == existing &&
+					!logging::gEngineLogger && !logging::gGraphicsLogger && !logging::gResourceLogger,
+					"Registration rollback must preserve the pre-existing logger");
+			require(!std::filesystem::exists("logs"), "Registration failure must leave file destinations untouched");
+			spdlog::drop("resource");
+		}
+
+		require(logging::init(LogLevel::Warn), "Could not initialize startup loggers");
+		const auto verifyLevels = [&] {
+			const auto global = scenario == "global-and-named" ? LogLevel::Info : LogLevel::Warn;
+			const auto graphics = scenario == "global-and-named" || scenario == "named" ? LogLevel::Debug : global;
+			require(logging::getGlobalLevel() == global && logging::getLoggerLevel("engine") == global &&
+					logging::getLoggerLevel("graphics") == graphics && logging::getLoggerLevel("resource") == global,
+					"Requested level and environment override precedence");
+		};
+		verifyLevels();
+		const std::weak_ptr<spdlog::logger> engine = logging::gEngineLogger;
+		const std::weak_ptr<spdlog::logger> graphics = logging::gGraphicsLogger;
+		const std::weak_ptr<spdlog::logger> resource = logging::gResourceLogger;
+		require(engine.lock() == spdlog::get("engine") && graphics.lock() == spdlog::get("graphics") &&
+				resource.lock() == spdlog::get("resource"), "The registry and macros must use the same loggers");
+		LOG_ERROR(logging::gEngineLogger, "Logging fixture engine");
+		require(logging::init(LogLevel::Off), "Repeated init must succeed");
+		require(engine.lock() == logging::gEngineLogger && graphics.lock() == logging::gGraphicsLogger &&
+				resource.lock() == logging::gResourceLogger, "Repeated init must preserve the startup loggers");
+		verifyLevels();
+		LOG_WARN(logging::gGraphicsLogger, "Logging fixture graphics");
+		LOG_WARN(logging::gResourceLogger, "Logging fixture resource");
+		logging::shutdown();
+		logging::shutdown();
+		require(engine.expired() && graphics.expired() && resource.expired() && !spdlog::get("engine") &&
+				!spdlog::get("graphics") && !spdlog::get("resource"), "Shutdown must release and unregister all startup loggers");
+		if (scenario == "registration-failure")
+		{
+			require(logging::init(LogLevel::Error) && logging::getGlobalLevel() == LogLevel::Error &&
+					logging::getLoggerLevel("engine") == LogLevel::Error, "Logging must initialize anew after shutdown");
+			LOG_ERROR(logging::gEngineLogger, "Logging fixture restarted");
+			logging::shutdown();
+		}
+		std::cout << "Logging fixtures PASS\n";
+	}
 }
 
 int main(int argc, char** argv)
 {
-	if (argc != 3 || (std::string_view(argv[1]) != "cpu" && std::string_view(argv[1]) != "graphics"))
+	const std::string_view suite = argc == 3 ? argv[1] : "";
+	if (suite != "cpu" && suite != "graphics" && suite != "logging")
 	{
-		std::cerr << "Usage: CamEngineVerification <cpu|graphics> <repository-root>\n";
+		std::cerr << "Usage: CamEngineVerification <cpu|graphics> <repository-root> or logging <scenario>\n";
 		return EXIT_FAILURE;
 	}
 
-	const std::filesystem::path root(argv[2]);
-	const auto model = root / "tests/fixtures/triangle.gltf";
-	const bool cpu = std::string_view(argv[1]) == "cpu";
-	logging::init(cpu ? logging::LogLevel::Warn : logging::LogLevel::Info);
 	try
 	{
-		require(logging::gEngineLogger && logging::gGraphicsLogger && logging::gResourceLogger,
-				"Could not initialize fixture loggers");
-		if (cpu)
-			verifyCpu(model);
+		if (suite == "logging")
+			verifyLogging(argv[2]);
 		else
-			verifyGraphics(root / "src", model);
+		{
+			const std::filesystem::path root(argv[2]);
+			const auto model = root / "tests/fixtures/triangle.gltf";
+			const bool cpu = suite == "cpu";
+			require(logging::init(cpu ? logging::LogLevel::Warn : logging::LogLevel::Info), "Could not initialize fixture loggers");
+			if (cpu)
+				verifyCpu(model);
+			else
+				verifyGraphics(root / "src", model);
+		}
 	}
 	catch (const std::exception& error)
 	{
 		std::cerr << "Verification failed: " << error.what() << '\n';
+		logging::shutdown();
 		return EXIT_FAILURE;
 	}
 	logging::shutdown();

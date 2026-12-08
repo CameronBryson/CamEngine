@@ -22,11 +22,9 @@ enum class LogLevel {
     Off = spdlog::level::off
 };
 
-// Initialize the logging system
-void init();
-
-// Initialize the logging system with a specific global level
-void init(LogLevel level);
+// Call on the startup thread before using the global loggers. File sinks are optional.
+// Repeated calls during an active session keep the existing loggers and levels.
+[[nodiscard]] bool init(LogLevel level = LogLevel::Info);
 
 // Set the global log level
 void setGlobalLevel(LogLevel level);
@@ -54,7 +52,7 @@ std::shared_ptr<spdlog::logger> createRotatingLogger(
 // Flush all loggers
 void flushAll();
 
-// Shutdown the logging system (ensure all messages are flushed)
+// Call after all logging callers have stopped. Flushes and releases the global loggers.
 void shutdown();
 
 // Get a logger for a specific subsystem
@@ -81,4 +79,4 @@ extern std::shared_ptr<spdlog::logger> gEngineLogger;
 extern std::shared_ptr<spdlog::logger> gGraphicsLogger;
 extern std::shared_ptr<spdlog::logger> gResourceLogger;
 
-} // namespace logging 
+} // namespace logging

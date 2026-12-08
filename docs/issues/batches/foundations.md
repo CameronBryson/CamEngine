@@ -26,11 +26,11 @@ Each batch inherits the common start and finish procedure. Use the linked issue 
 
 **Owns** [CE-RUN-002](../runtime.md#ce-run-002), [CE-RUN-008](../runtime.md#ce-run-008)
 
-**Change order.** Make Logging.cpp publish usable console diagnostics before filesystem work, or return a controlled failure to main. Add one clean registry fixture for sink failures and one for global/per-logger precedence, then apply the requested level and file sink policy explicitly.
+**Implementation.** Register the console-backed loggers before file setup and publish all three together when startup succeeds. A core registration failure rolls back names reserved by the current attempt and returns failure to `main`. The plain and rotating file sinks are optional independently. The requested level applies after registration, then `SPDLOG_LEVEL` applies its global and named overrides.
 
-**Boundaries.** Own logging establishment and level semantics. Keep resource paths and actual app-state placement for R03. Repeated initialization in the same process must have a defined policy. The baseline exit ordering alone is insufficient to establish it.
+**Boundaries.** Own logging establishment and level semantics. Keep resource paths and app-state placement for R03. Initialization during an active session is idempotent. Shutdown flushes and releases the loggers before another session can initialize.
 
-**Exit check.** [V02](../verification.md#v02) exits deliberately or continues with console only when the log directory is blocked. An independent Warn run reaches all named loggers with a named override still honored.
+**Exit check.** The logging cases in [V02](../verification.md#v02) verify that each available sink receives messages, including under directory and individual file failures. A fresh Warn run reaches all named loggers and honors environment overrides in separate scenarios. The fixture checks duplicate registration, repeated initialization and shutdown, and restart. Both ordinary builds must complete startup and shutdown with and without the log directory available.
 
 <a id="r03"></a>
 

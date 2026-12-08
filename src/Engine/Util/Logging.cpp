@@ -1,7 +1,9 @@
 #include "pch.hpp"
 #include "Logging.hpp"
+#include <array>
+#include <cstdio>
 #include <filesystem>
-#include <iostream>
+#include <utility>
 
 namespace logging {
 
@@ -10,55 +12,79 @@ std::shared_ptr<spdlog::logger> gEngineLogger;
 std::shared_ptr<spdlog::logger> gGraphicsLogger;
 std::shared_ptr<spdlog::logger> gResourceLogger;
 
-void init() {
-    init(LogLevel::Info);
+namespace {
+
+using StartupLoggers = std::array<std::shared_ptr<spdlog::logger>, 3>;
+
+template <typename Sink, typename... Args>
+void attachFileSink(const StartupLoggers& loggers, const char* path, Args&&... args) {
+    try {
+        auto sink = std::make_shared<Sink>(path, std::forward<Args>(args)...);
+        sink->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%l] [%n] %v");
+        for (const auto& logger : loggers) {
+            logger->sinks().push_back(sink);
+        }
+    }
+    catch (const spdlog::spdlog_ex& e) {
+        std::fprintf(stderr, "Logging: could not open '%s': %s\n", path, e.what());
+    }
 }
 
-void init(LogLevel level) {
-    try {
-        // Create logs directory if it doesn't exist
-        std::filesystem::create_directory("logs");
+} // namespace
 
-        // Create console sink with color
+bool init(LogLevel level) {
+    if (gEngineLogger) {
+        return true;
+    }
+
+    StartupLoggers loggers;
+    std::size_t registered = 0;
+    try {
         auto console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
         console_sink->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [%n] %v");
 
-        // Create file sink
-        auto file_sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>("logs/engine.log", true);
-        file_sink->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%l] [%n] %v");
+        loggers = {
+            std::make_shared<spdlog::logger>("engine", console_sink),
+            std::make_shared<spdlog::logger>("graphics", console_sink),
+            std::make_shared<spdlog::logger>("resource", console_sink)
+        };
+        for (const auto& logger : loggers) {
+            logger->sinks().reserve(3);
+            spdlog::register_logger(logger);
+            ++registered;
+        }
 
-        // Create rotating file sink (5MB max size, 3 files)
-        auto rotating_sink = std::make_shared<spdlog::sinks::rotating_file_sink_mt>(
-            "logs/engine_rotating.log", 1048576 * 5, 3);
-        rotating_sink->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%l] [%n] %v");
-
-        // Create loggers with all sinks
-        gEngineLogger = std::make_shared<spdlog::logger>("engine", 
-            spdlog::sinks_init_list{console_sink, file_sink, rotating_sink});
-        gGraphicsLogger = std::make_shared<spdlog::logger>("graphics", 
-            spdlog::sinks_init_list{console_sink, file_sink, rotating_sink});
-        gResourceLogger = std::make_shared<spdlog::logger>("resource", 
-            spdlog::sinks_init_list{console_sink, file_sink, rotating_sink});
-
-        // Set default log level based on build configuration or parameter
+        // spdlog::shutdown removes the default logger along with the named loggers.
+        if (!spdlog::default_logger()) {
+            spdlog::set_default_logger(std::make_shared<spdlog::logger>("", console_sink));
+        }
         setGlobalLevel(level);
-
-        // Register loggers
-        spdlog::register_logger(gEngineLogger);
-        spdlog::register_logger(gGraphicsLogger);
-        spdlog::register_logger(gResourceLogger);
-
-        // Set flush level
         spdlog::flush_on(spdlog::level::err);
-
-        // Try to load log levels from environment variables
         loadEnvLevels();
 
-        LOG_INFO(gEngineLogger, "Logging system initialized");
+        std::error_code directory_error;
+        std::filesystem::create_directory("logs", directory_error);
+        if (directory_error) {
+            std::fprintf(stderr, "Logging: could not prepare 'logs': %s\n", directory_error.message().c_str());
+        }
+        else {
+            attachFileSink<spdlog::sinks::basic_file_sink_mt>(loggers, "logs/engine.log", true);
+            attachFileSink<spdlog::sinks::rotating_file_sink_mt>(loggers, "logs/engine_rotating.log", 5 * 1024 * 1024, 3);
+        }
     }
     catch (const std::exception& e) {
-        std::cerr << "Error initializing logging system: " << e.what() << '\n';
+        while (registered != 0) {
+            spdlog::drop(loggers[--registered]->name());
+        }
+        std::fprintf(stderr, "Error initializing logging system: %s\n", e.what());
+        return false;
     }
+
+    gEngineLogger = std::move(loggers[0]);
+    gGraphicsLogger = std::move(loggers[1]);
+    gResourceLogger = std::move(loggers[2]);
+    LOG_INFO(gEngineLogger, "Logging system initialized");
+    return true;
 }
 
 void setGlobalLevel(LogLevel level) {
@@ -72,7 +98,8 @@ void setLoggerLevel(const std::string& loggerName, LogLevel level) {
 }
 
 LogLevel getGlobalLevel() {
-    return static_cast<LogLevel>(spdlog::get_level());
+    const auto logger = spdlog::default_logger();
+    return logger ? static_cast<LogLevel>(logger->level()) : LogLevel::Off;
 }
 
 LogLevel getLoggerLevel(const std::string& loggerName) {
@@ -85,10 +112,9 @@ LogLevel getLoggerLevel(const std::string& loggerName) {
 void loadEnvLevels() {
     try {
         spdlog::cfg::load_env_levels();
-        LOG_DEBUG(gEngineLogger, "Loaded log levels from environment variables");
     }
     catch (const std::exception& e) {
-        LOG_WARN(gEngineLogger, "Failed to load log levels from environment: {}", e.what());
+        std::fprintf(stderr, "Logging: could not load SPDLOG_LEVEL: %s\n", e.what());
     }
 }
 
@@ -114,9 +140,15 @@ void flushAll() {
 }
 
 void shutdown() {
+    if (!gEngineLogger) {
+        return;
+    }
     LOG_INFO(gEngineLogger, "Shutting down logging system");
     flushAll();
     spdlog::shutdown();
+    gResourceLogger.reset();
+    gGraphicsLogger.reset();
+    gEngineLogger.reset();
 }
 
 std::shared_ptr<spdlog::logger> getLogger(const std::string& name) {
@@ -133,4 +165,4 @@ std::shared_ptr<spdlog::logger> getLogger(const std::string& name) {
     return logger;
 }
 
-} // namespace logging 
+} // namespace logging

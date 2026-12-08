@@ -2,7 +2,7 @@
 
 [Issue tracker](tracker.md) · [Verification playbook](verification.md) · [Progress and handoff](progress.md) · [Revalidation and decisions](decisions.md)
 
-The recommended order below protects the current hybrid renderer while separating changes that can be tested on their own. Start with **R01**. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check.
+The order below protects the current hybrid renderer while separating changes that can be tested on their own. R01 passed its independent local acceptance milestone. R02 passed independent acceptance review. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check. [Current checkpoint](progress.md#current-checkpoint)
 
 ## How to schedule
 
@@ -15,8 +15,8 @@ The recommended order below protects the current hybrid renderer while separatin
 
 ### Startup and resource foundations
 
-- [R01](batches/foundations.md#r01) · Reproducible verification baseline · 4 issues. Entry batch.
-- [R02](batches/foundations.md#r02) · Logging startup and configuration · 2 issues. Requires [R01](batches/foundations.md#r01).
+- [R01](batches/foundations.md#r01) · Reproducible verification baseline · 4 issues. Local milestone accepted. Hosted CPU and designated GPU CI remain open.
+- [R02](batches/foundations.md#r02) · Logging startup and configuration · 2 issues. Requires [R01](batches/foundations.md#r01). [Independent acceptance review](progress.md#r02-acceptance-2026-12-08)
 - [R03](batches/foundations.md#r03) · Build, launch and writable state · 3 issues. Requires [R02](batches/foundations.md#r02).
 - [R04](batches/foundations.md#r04) · Validated shader reload and input ownership · 3 issues. Requires [R03](batches/foundations.md#r03).
 - [R05](batches/foundations.md#r05) · Resource admission and startup unwind · 4 issues. Requires [R04](batches/foundations.md#r04).

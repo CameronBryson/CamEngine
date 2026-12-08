@@ -22,7 +22,8 @@ Run `python tests/verify.py` with existing Conan-generated dependencies for Debu
 
 ## V02 · Startup locations and log policy
 
-Use isolated working directories. In one, create an ordinary file called `logs`. In another, use an inaccessible file sink if the environment permits. Verify a diagnostic and deliberate exit or working console fallback. Run a fresh process with `SPDLOG_LEVEL` absent, request Warn, then try a named override. Stage resources and launch from repo root, output directory, editor configuration and unrelated CWD. Check resource resolution, user layout persistence, and that a default run changes no tracked input. Test absent staging root independently from a single missing file.
+- **R02 logging.** `python tests/verify.py` starts a fresh Debug and Release fixture process per scenario. It checks both normal files, an ordinary file occupying `logs`, and a directory occupying each of `logs/engine.log` and `logs/engine_rotating.log` in separate runs. It checks console output, the other file when available, and a path-specific diagnostic for each failure. It also checks Warn without `SPDLOG_LEVEL`, a named override, a global and named override together, registry rollback on a duplicate name, idempotent init and shutdown, and restart. `python tests/verify.py --graphics` runs both ordinary builds from staged resources with and without a blocked `logs` path and verifies startup and clean exit.
+- **R03 launch and writable state.** Stage resources and launch from repo root, output directory, editor configuration and unrelated CWD. Check resource resolution, user layout persistence, and that a default run changes no tracked input. Test an absent staging root independently from a single missing file.
 
 <a id="v03"></a>
 

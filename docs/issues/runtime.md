@@ -18,11 +18,13 @@ Use one pose/projection update before culling and GPU extraction. Restrict mutab
 
 ## CE-RUN-002 — Failed log setup causes a null logger access at startup
 
-**Classification** Confirmed defect · **Severity** High · **Priority** P1 · **Confidence** High · **Status** Open, reproduced in a fresh Release process
+**Classification** Confirmed defect · **Severity** High · **Priority** P1 · **Confidence** High · **Status** [Central tracker](tracker.md#r02)
 
-`logging::init` attempts directory creation and sink construction before it populates its global shared pointers. Its catch logs to stderr and returns normally. `main` immediately dereferences the uninitialized engine logger through the enabled info macro. A regular file occupying the `logs` path, denied directory creation or a failing sink can trigger an access violation before GLFW initialization. A fresh process started in a scratch directory containing an ordinary file named `logs` emitted the expected filesystem error and returned Windows exception code `0xC0000005`. [Logger construction and catch](../../src/Engine/Util/Logging.cpp#L17) · [Enabled macro](../../src/Engine/Util/Logging.hpp#L63) · [First caller](../../src/main.cpp#L16) · [Failure test](audit-record.md#new-verification)
+Before R02, `logging::init` attempted directory creation and sink construction before populating the global shared pointers. Its catch logged to stderr and returned normally. `main` then dereferenced the uninitialized engine logger through the enabled info macro. A fresh process with an ordinary file occupying `logs` emitted the filesystem error and returned Windows exception code `0xC0000005` before GLFW initialization. [Audit reproduction](audit-record.md#new-verification)
 
 Publish a usable console logger first and attach file sinks independently, or return a clear startup result that `main` handles before logging through the pointers. Low effort. If adding a fallback, preserve enough context to diagnose the original sink failure. Accept when the fixture and a read-only log directory either run with console logging or exit with a controlled application code, and normal runs still write the two configured file sinks.
+
+R02 registers console-backed loggers before filesystem setup and attaches both file sinks independently. `main` handles a core failure before calling logging macros. [Implementation](../../src/Engine/Util/Logging.cpp#L35) · [Application entry](../../src/main.cpp#L7) · [Verification](progress.md#r02-2026-12-08)
 
 <a id="ce-run-003"></a>
 
@@ -80,8 +82,10 @@ Use a monotonic application clock, define display pacing and iconified behavior,
 
 ## CE-RUN-008 — Log-level initialization ignores the requested level on the new loggers
 
-**Classification** Confirmed defect · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** Open, reproduced in the Release harness
+**Classification** Confirmed defect · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** [Central tracker](tracker.md#r02)
 
-`init(level)` creates the three loggers as standalone objects with the spdlog default. It changes the global level before registering them. In the installed spdlog path, `registry::set_level` updates registered loggers and saves a global setting while `register_logger` only inserts the object. `initialize_logger` applies global configuration to new instances. With no environment override, the probe's `init(LogLevel::Warn)` set the registry to Warn and left all three named loggers at Info. The shipped `main` requests Info, hiding the defect. Compile-time filtering still applies independently even if the environment requests Trace. [Init order and level setter](../../src/Engine/Util/Logging.cpp#L35) · [Header and environment contract](../../src/Engine/Util/Logging.hpp#L28) · [spdlog initialization API](https://github.com/gabime/spdlog/wiki/Creating-loggers) · [Probe](audit-record.md#new-verification)
+Before R02, `init(level)` changed the global setting before registering its three standalone loggers. In the installed spdlog path, `registry::set_level` updates registered loggers and saves a global setting, and `register_logger` only inserts the object. With no environment override, the probe's `init(LogLevel::Warn)` set the registry to Warn and left all three named loggers at Info. The shipped caller's request for Info hid the defect. Compile-time filtering applies independently of environment levels. [spdlog initialization API](https://github.com/gabime/spdlog/wiki/Creating-loggers) · [Audit reproduction](audit-record.md#new-verification)
 
 Set and verify effective levels after registration, or use a single initialization path that honors global and per-logger overrides. Low effort. Accept with a clean registry and an empty environment, assert all three levels after `init(Warn)`, then verify one named override. Coordinate with [CE-BLD-003](build.md#ce-bld-003) for compiled diagnostics.
+
+R02 applies the requested level after registration, then loads the global and per-logger environment overrides. [Implementation](../../src/Engine/Util/Logging.cpp#L55) · [Verification](progress.md#r02-2026-12-08)

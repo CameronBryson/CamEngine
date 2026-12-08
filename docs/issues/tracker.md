@@ -21,10 +21,14 @@ Planning baseline is `b07dcd26ad303625a2eedcac58066b84db26ee36` on `AI-`. This p
 - [CE-BLD-004](build.md#ce-bld-004) · STransform header depends on an unrelated include order. **Verified** · P3 · Low · S. **Result** Header-only translation unit builds without the PCH in Debug and Release. Both ordinary builds passed. [Independent evidence](progress.md#r01-acceptance-2026-12-08)
 - [CE-BLD-006](build.md#ce-bld-006) · Build coverage stops before runtime and CPU–GLSL contracts. **Implemented** · P1 · Medium · L. After [CE-BLD-001](build.md#ce-bld-001), [CE-BLD-003](build.md#ce-bld-003), [CE-BLD-004](build.md#ce-bld-004). **Result** The local milestone passed independent review, including concurrent and nested runs, workspace cleanup, GPU exports and ordinary smoke. Hosted CPU CI and designated GPU CI remain open. [Independent evidence](progress.md#r01-acceptance-2026-12-08) · [Review backlog](#r01-review-backlog)
 
+<a id="r02"></a>
+
 ### [R02](batches/foundations.md#r02) · Logging startup and configuration
 
-- [CE-RUN-002](runtime.md#ce-run-002) · Failed log setup causes a null logger access at startup. **Planned** · P1 · High · S. **Verify** Block the logs path and deny sink creation separately. Retain console or return a deliberate failure without an access violation.
-- [CE-RUN-008](runtime.md#ce-run-008) · Log-level initialization ignores the requested level on the new loggers. **Planned** · P3 · Low · S. After [CE-RUN-002](runtime.md#ce-run-002). **Verify** Isolate the registry with no environment override. Warn reaches all loggers and one named override works.
+**Accepted.** [Independent acceptance review](progress.md#r02-acceptance-2026-12-08)
+
+- [CE-RUN-002](runtime.md#ce-run-002) · Failed log setup causes a null logger access at startup. **Verified** · P1 · High · S. **Result** Debug and Release kept console logging on directory and individual file failures. An injected duplicate exercised the controlled failure in `main`. Both ordinary builds completed startup and shutdown with normal and blocked `logs` paths. [Independent evidence](progress.md#r02-acceptance-2026-12-08)
+- [CE-RUN-008](runtime.md#ce-run-008) · Log-level initialization ignores the requested level on the new loggers. **Verified** · P3 · Low · S. After [CE-RUN-002](runtime.md#ce-run-002). **Result** Fresh Debug and Release processes honored Warn across the startup loggers. Independent probes verified threshold and output behavior under named, global and combined overrides. Runtime and compile-time TRACE controls passed. [Independent evidence](progress.md#r02-acceptance-2026-12-08)
 
 ### [R03](batches/foundations.md#r03) · Build, launch and writable state
 
@@ -179,7 +183,13 @@ Planning baseline is `b07dcd26ad303625a2eedcac58066b84db26ee36` on `AI-`. This p
 
 - **Low severity · High confidence · Batch-related.** The bootstrap stage fixture supplies `conan.cmd` but inherits the worker's `PATHEXT`. A controlled run with `PATHEXT=.EXE` and no other Conan candidate failed before stage propagation could be checked. Give the fixture an explicit extension list for its own stub while retaining the separate production lookup check. Track with [CE-BLD-006](build.md#ce-bld-006). [Fixture](../../tests/verify.py#L89) [Independent evidence](progress.md#r01-acceptance-2026-12-08)
 - **Low severity · High confidence · Out of scope.** The tracked engine and rotating logs had generated changes at review start. Their hashes stayed stable during verification. The existing writable-state work covers the root cause under [CE-BLD-009](build.md#ce-bld-009). [Independent evidence](progress.md#r01-acceptance-2026-12-08)
-- **High confidence · Out of scope.** The baseline reproductions for [CE-RUN-001](runtime.md#ce-run-001), [CE-RUN-003](runtime.md#ce-run-003), [CE-RUN-008](runtime.md#ce-run-008), [CE-RES-008](resources.md#ce-res-008) and [CE-RES-001](resources.md#ce-res-001) remain with their existing severities and implementation batches. [Independent evidence](progress.md#r01-acceptance-2026-12-08)
+- **High confidence · Out of scope for R01.** The baseline reproductions for [CE-RUN-001](runtime.md#ce-run-001), [CE-RUN-003](runtime.md#ce-run-003), [CE-RUN-008](runtime.md#ce-run-008), [CE-RES-008](resources.md#ce-res-008) and [CE-RES-001](resources.md#ce-res-001) were assigned to their respective implementation batches. [Independent evidence](progress.md#r01-acceptance-2026-12-08)
+
+## R02 follow-up backlog
+
+- **Low severity · High confidence · Pre-existing and outside R02.** `logging::getLogger` creates an unrecognized name using a mandatory file sink and manual registration. A blocked destination can make this helper throw, and at creation its default Info level can differ from the configured logging level. Source inspection found zero engine callers. Assess alongside writable-state policy and verify failed file creation and effective levels if arbitrary logger creation is retained. [Helper implementation](../../src/Engine/Util/Logging.cpp#L154)
+- **Low severity · High confidence · R02 verification coverage.** The versioned runner checks path collisions and fixture-level registry rollback. The independent review additionally exercised Windows write-denial and the application exit branch using scratch controls. Consider retaining those controls if startup failure behavior is extended. [Versioned cases](../../tests/verify.py#L175) · [Independent evidence](progress.md#r02-acceptance-2026-12-08)
+- **High confidence · Pre-existing and outside R02.** The review reproduced the expected failures in [CE-RUN-001](runtime.md#ce-run-001), [CE-RUN-003](runtime.md#ce-run-003), [CE-RES-008](resources.md#ce-res-008) and [CE-RES-001](resources.md#ce-res-001). Their existing tracker entries retain their severities and owning batches. [Independent evidence](progress.md#r02-acceptance-2026-12-08)
 
 ## Merged and reserved IDs
 

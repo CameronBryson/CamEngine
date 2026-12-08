@@ -169,6 +169,46 @@ def verify_smoke(executable, working_directory, log, env):
                    "Shutting down logging system"):
         require(marker in output, f"Smoke missed {marker!r}; see {log}")
     require("[error]" not in output and "[critical]" not in output, f"Smoke emitted engine errors; see {log}")
+    return output
+
+
+def verify_logging(executable, cwd, artifacts, env, suffix):
+    file_names = ("engine.log", "engine_rotating.log")
+    for scenario, level, blocked in (
+        ("normal", None, None),
+        ("named", "graphics=debug", None),
+        ("global-and-named", "info,graphics=debug", None),
+        ("blocked-directory", None, "logs"),
+        ("blocked-basic", None, "logs/engine.log"),
+        ("blocked-rotating", None, "logs/engine_rotating.log"),
+        ("registration-failure", None, None),
+    ):
+        work = cwd / "logging" / scenario
+        work.mkdir(parents=True)
+        if blocked == "logs":
+            (work / blocked).touch()
+        elif blocked:
+            (work / blocked).mkdir(parents=True)
+        fixture_env = env if level is None else {**env, "SPDLOG_LEVEL": level}
+        log = artifacts / f"{suffix}-logging-{scenario}.log"
+        output = run_logged([str(executable), "logging", scenario], log, cwd=work, env=fixture_env, timeout=90)
+        markers = [f"Logging fixture {name}" for name in ("engine", "graphics", "resource")]
+        require("Logging fixtures PASS" in output and all(marker in output for marker in markers),
+                f"Logging fixture did not write all console messages; see {log}")
+        if blocked:
+            diagnostic = "could not prepare" if blocked == "logs" else "could not open"
+            require(output.count(f"Logging: {diagnostic} '{blocked}'") == 1,
+                    f"Missing or repeated fallback diagnostic; see {log}")
+        if scenario == "registration-failure":
+            require("Error initializing logging system:" in output and "Logging fixture restarted" in output,
+                    f"Missing registration failure or restart evidence; see {log}")
+        for name in file_names:
+            destination = f"logs/{name}"
+            if blocked not in ("logs", destination):
+                sink_output = (work / destination).read_text(encoding="utf-8")
+                expected = ["Logging fixture restarted"] if scenario == "registration-failure" else markers
+                require(all(marker in sink_output for marker in expected),
+                        f"Missing messages in {destination}; see {log}")
 
 
 def stage_build_inputs(project):
@@ -232,15 +272,24 @@ def verify(scratch, artifacts, msbuild, graphics):
             if not graphics:
                 require(("Verification Trace visible" in result) == (mode == "trace") and
                         "Verification Trace filtered" not in result, f"{suffix} logging filter mismatch; see {artifacts}")
+                if mode == "baseline":
+                    verify_logging(binaries / "CamEngineVerification.exe", cwd, artifacts, env, suffix)
 
     if graphics:
         smoke = scratch / "smoke"
         shutil.copytree(ROOT / "assets", smoke / "assets")
         for configuration in CONFIGURATIONS:
-            working_directory = smoke / configuration
-            shutil.copytree(project / "src/Shaders", working_directory / "Shaders")
-            verify_smoke(ordinary_build / configuration / "bin/CamEngine.exe",
-                         working_directory, artifacts / f"{configuration}-smoke.log", env)
+            executable = ordinary_build / configuration / "bin/CamEngine.exe"
+            for suffix in (configuration, f"{configuration}-blocked-logs"):
+                working_directory = smoke / suffix
+                shutil.copytree(project / "src/Shaders", working_directory / "Shaders")
+                blocked = suffix != configuration
+                if blocked:
+                    (working_directory / "logs").touch()
+                log = artifacts / f"{suffix}-smoke.log"
+                output = verify_smoke(executable, working_directory, log, env)
+                if blocked:
+                    require("Logging: could not prepare 'logs'" in output, f"Missing startup fallback diagnostic; see {log}")
 
 
 def main():
