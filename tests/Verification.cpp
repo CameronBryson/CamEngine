@@ -95,19 +95,20 @@ namespace
 	void verifyLogging(std::string_view scenario)
 	{
 		using logging::LogLevel;
+		const auto logDirectory = std::filesystem::current_path() / "logs";
 		if (scenario == "registration-failure")
 		{
 			const auto existing = std::make_shared<spdlog::logger>("resource");
 			spdlog::register_logger(existing);
-			require(!logging::init(LogLevel::Warn), "Duplicate name must fail initialization");
+			require(!logging::init(logDirectory, LogLevel::Warn), "Duplicate name must fail initialization");
 			require(!spdlog::get("engine") && !spdlog::get("graphics") && spdlog::get("resource") == existing &&
 					!logging::gEngineLogger && !logging::gGraphicsLogger && !logging::gResourceLogger,
 					"Registration rollback must preserve the pre-existing logger");
-			require(!std::filesystem::exists("logs"), "Registration failure must leave file destinations untouched");
+			require(!std::filesystem::exists(logDirectory), "Registration failure must leave file destinations untouched");
 			spdlog::drop("resource");
 		}
 
-		require(logging::init(LogLevel::Warn), "Could not initialize startup loggers");
+		require(logging::init(logDirectory, LogLevel::Warn), "Could not initialize startup loggers");
 		const auto verifyLevels = [&] {
 			const auto global = scenario == "global-and-named" ? LogLevel::Info : LogLevel::Warn;
 			const auto graphics = scenario == "global-and-named" || scenario == "named" ? LogLevel::Debug : global;
@@ -122,7 +123,8 @@ namespace
 		require(engine.lock() == spdlog::get("engine") && graphics.lock() == spdlog::get("graphics") &&
 				resource.lock() == spdlog::get("resource"), "The registry and macros must use the same loggers");
 		LOG_ERROR(logging::gEngineLogger, "Logging fixture engine");
-		require(logging::init(LogLevel::Off), "Repeated init must succeed");
+		require(logging::init(logDirectory / "unused", LogLevel::Off), "Repeated init must succeed");
+		require(!std::filesystem::exists(logDirectory / "unused"), "Repeated init must preserve file destinations");
 		require(engine.lock() == logging::gEngineLogger && graphics.lock() == logging::gGraphicsLogger &&
 				resource.lock() == logging::gResourceLogger, "Repeated init must preserve the startup loggers");
 		verifyLevels();
@@ -134,7 +136,7 @@ namespace
 				!spdlog::get("graphics") && !spdlog::get("resource"), "Shutdown must release and unregister all startup loggers");
 		if (scenario == "registration-failure")
 		{
-			require(logging::init(LogLevel::Error) && logging::getGlobalLevel() == LogLevel::Error &&
+			require(logging::init(logDirectory, LogLevel::Error) && logging::getGlobalLevel() == LogLevel::Error &&
 					logging::getLoggerLevel("engine") == LogLevel::Error, "Logging must initialize anew after shutdown");
 			LOG_ERROR(logging::gEngineLogger, "Logging fixture restarted");
 			logging::shutdown();
@@ -161,11 +163,12 @@ int main(int argc, char** argv)
 			const std::filesystem::path root(argv[2]);
 			const auto model = root / "tests/fixtures/triangle.gltf";
 			const bool cpu = suite == "cpu";
-			require(logging::init(cpu ? logging::LogLevel::Warn : logging::LogLevel::Info), "Could not initialize fixture loggers");
+			require(logging::init(std::filesystem::current_path() / "logs",
+								  cpu ? logging::LogLevel::Warn : logging::LogLevel::Info), "Could not initialize fixture loggers");
 			if (cpu)
 				verifyCpu(model);
 			else
-				verifyGraphics(root / "src", model);
+				verifyGraphics(root / "src/Shaders", model);
 		}
 	}
 	catch (const std::exception& error)

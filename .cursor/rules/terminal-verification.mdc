@@ -1,0 +1,6 @@
+---
+description: Keep CamEngine verification in the terminal and leave the editor under user control
+alwaysApply: true
+---
+
+Use terminal commands for CamEngine build and launch verification. Do not launch or automate an editor or request desktop or editor control unless the user explicitly asks for interactive automation. Record actual in-editor checks as unverified until the user supplies evidence. Follow [the repository agent instructions](../../AGENTS.md) and [the verification playbook](../../docs/issues/verification.md#v02).

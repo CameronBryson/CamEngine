@@ -37,3 +37,10 @@ The same symptom may have arithmetic, state and data producers. Each issue has o
 
 - The three startup loggers require a console sink and registry admission. File sink setup is best effort and runs after registration. Diagnostics go to stderr even when the chosen logger level suppresses warnings. The file paths, truncation, and rotation policy carry forward into R03.
 - Requested level is applied to registered loggers before spdlog reads `SPDLOG_LEVEL`. The environment can replace the global threshold and override individual names. An init call during an active session keeps the live configuration. Shutdown flushes and releases session ownership before a fresh init. [Verification](progress.md#r02-2026-12-08)
+
+## R03 implementation decisions
+
+- The executable directory supplies the staged asset tree, shader tree and ImGui seed. The Windows Local AppData known folder supplies the default writable state. The shader and state overrides accept absolute paths. Missing required directories produce a resolved-path diagnostic before OpenGL starts. Startup and reload share a shader root. Model sidecars retain their relative layout. The Windows application manifest keeps native path conversion and the narrow library APIs on the same UTF-8 code page.
+- Fatal resource-directory checks write to stderr, matching the diagnostic used when startup cannot resolve application paths. The process entry point owns these failures. `SPDLOG_LEVEL` continues to control ordinary logging independently.
+- MSBuild stages both resource trees by relative path, skips unchanged files, and records its inventory so builds and clean can remove obsolete staged files. The CLI and VS Code share tool discovery. IntelliSense derives compiler commands from the generated project's native MSBuild design-time target and adds its evaluated SDK include paths for the selected configuration.
+- The staged ImGui seed initializes new sessions, and the saved user layout takes precedence when available. Existing file-log names, rotation and console fallback carry forward from R02. Historical logs remain in Git history. [R03 verification](progress.md#r03-2026-12-08)

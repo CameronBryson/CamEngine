@@ -3,72 +3,25 @@
     "tasks": [
         {
             "label": "Build Debug",
-            "type": "shell",
-            "command": "MSBuild",
-            "args": [
-                "${workspaceFolder}/CamEngine.sln",
-                "/p:Configuration=Debug",
-                "/p:Platform=x64"
-            ],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            },
-            "presentation": {
-                "reveal": "silent"
-            },
-            "problemMatcher": "$msCompile",
-            "options": {
-                "env": {
-                    "UseEnv": "true",
-                    "WindowsSdkDir": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\",
-                    "UniversalCRTSdkDir": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\",
-                    "WindowsSDKVersion": "10.0.26100.0\\",
-                    "WindowsTargetPlatformVersion": "10.0.26100.0",
-                    "INCLUDE": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\ucrt;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\um;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\shared;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\include",
-                    "LIB": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Lib\\10.0.26100.0\\ucrt\\x64;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Lib\\10.0.26100.0\\um\\x64;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\lib\\x64",
-                    "PATH": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\bin\\10.0.26100.0\\x64;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64;${env:PATH}"
-                }
-            }
+            "type": "process",
+            "command": "python",
+            "args": ["${workspaceFolder}/build.py", "Debug"],
+            "group": {"kind": "build", "isDefault": true},
+            "problemMatcher": "$msCompile"
         },
         {
             "label": "Build Release",
-            "type": "shell",
-            "command": "MSBuild",
-            "args": [
-                "${workspaceFolder}/CamEngine.sln",
-                "/p:Configuration=Release",
-                "/p:Platform=x64"
-            ],
+            "type": "process",
+            "command": "python",
+            "args": ["${workspaceFolder}/build.py", "Release"],
             "group": "build",
-            "presentation": {
-                "reveal": "silent"
-            },
-            "problemMatcher": "$msCompile",
-            "options": {
-                "env": {
-                    "UseEnv": "true",
-                    "WindowsSdkDir": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\",
-                    "UniversalCRTSdkDir": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\",
-                    "WindowsSDKVersion": "10.0.26100.0\\",
-                    "WindowsTargetPlatformVersion": "10.0.26100.0",
-                    "INCLUDE": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\ucrt;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\um;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\shared;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\include",
-                    "LIB": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Lib\\10.0.26100.0\\ucrt\\x64;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Lib\\10.0.26100.0\\um\\x64;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\lib\\x64",
-                    "PATH": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\bin\\10.0.26100.0\\x64;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64;${env:PATH}"
-                }
-            }
+            "problemMatcher": "$msCompile"
         },
         {
             "label": "Setup Project",
-            "type": "shell",
+            "type": "process",
             "command": "python",
-            "args": [
-                "${workspaceFolder}/init.py"
-            ],
-            "group": "none",
-            "presentation": {
-                "reveal": "always"
-            },
+            "args": ["${workspaceFolder}/init.py"],
             "problemMatcher": []
         }
     ]

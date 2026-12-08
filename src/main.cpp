@@ -1,14 +1,47 @@
 #include "pch.hpp"
 #include "Engine/Managers/GameManager.hpp"
+#include "Engine/Util/AppPaths.hpp"
 #include "Engine/Util/Logging.hpp"
 #include "TestScene.hpp"
+#include <cstdio>
 #include <cstdlib>
+#include <exception>
+
+namespace
+{
+	bool checkResourceDirectory(const std::filesystem::path& directory)
+	{
+		std::error_code error;
+		if (std::filesystem::is_directory(directory, error))
+			return true;
+
+		std::fprintf(stderr, "CamEngine: Required resource directory '%s' is unavailable: %s\n",
+					 directory.string().c_str(), error ? error.message().c_str() : "not a directory");
+		return false;
+	}
+}
 
 int main()
 {
-	// Initialize logging first
-	if (!logging::init(logging::LogLevel::Info))
+	const AppPaths* paths;
+	try
+	{
+		paths = &appPaths();
+	}
+	catch (const std::exception& error)
+	{
+		std::fprintf(stderr, "CamEngine: could not resolve application paths: %s\n", error.what());
 		return EXIT_FAILURE;
+	}
+
+	const auto logDirectory = paths->state.empty() ? std::filesystem::path{} : paths->state / "logs";
+	if (!logging::init(logDirectory))
+		return EXIT_FAILURE;
+	if (!checkResourceDirectory(paths->shaders) || !checkResourceDirectory(paths->assets))
+	{
+		logging::shutdown();
+		return EXIT_FAILURE;
+	}
 	LOG_INFO(logging::gEngineLogger, "Starting application");
 	
 	

@@ -8,6 +8,7 @@
 #include <FrameBuffer.hpp>
 #include <Texture.hpp>
 #include "Mesh.hpp"
+#include <string>
 class BaseScene;
 class Shader;
 struct RenderItem
@@ -37,7 +38,8 @@ public:
 
 private:
 	// Initialization helpers
-	static void initImGui();
+	void initImGui();
+	std::string mImGuiIniFilename;
 	void initFramebuffers();
 	void calculateSceneBounds();
 

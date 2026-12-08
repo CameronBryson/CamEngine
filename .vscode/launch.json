@@ -11,8 +11,10 @@
             "program": "${workspaceFolder}/build/Debug/bin/CamEngine.exe",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/src"
-            "environment": [],
+            "cwd": "${workspaceFolder}",
+            "environment": [
+                {"name": "CAMENGINE_SHADER_DIR", "value": "${workspaceFolder}/src/Shaders"}
+            ],
             "console": "externalTerminal",
             "preLaunchTask": "Build Debug"
         },
@@ -23,8 +25,10 @@
             "program": "${workspaceFolder}/build/Release/bin/CamEngine.exe",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/src"
-            "environment": [],
+            "cwd": "${workspaceFolder}",
+            "environment": [
+                {"name": "CAMENGINE_SHADER_DIR", "value": "${workspaceFolder}/src/Shaders"}
+            ],
             "console": "externalTerminal",
             "preLaunchTask": "Build Release"
         }

@@ -2,6 +2,7 @@
 #include "EngineUtil.hpp"
 #include "GraphicsManager.hpp"
 #include "Engine/Graphics/StartupShaders.hpp"
+#include "Engine/Util/AppPaths.hpp"
 #include <filesystem>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
@@ -12,6 +13,13 @@
 #include "Engine/Util/Logging.hpp"
 #include <assimp/GltfMaterial.h>
 
+namespace
+{
+	std::string shaderPath(std::string_view file)
+	{
+		return (appPaths().shaders / file).string();
+	}
+}
 
 GraphicsManager::~GraphicsManager()
 {
@@ -24,15 +32,16 @@ void GraphicsManager::loadResources()
 	{
 		const std::string name(shader.name);
 		if (shader.geometry.empty())
-			loadShader(shader.vertex, shader.fragment, name);
+			loadShader(shaderPath(shader.vertex), shaderPath(shader.fragment), name);
 		else
-			loadShader(shader.vertex, shader.fragment, shader.geometry, name);
+			loadShader(shaderPath(shader.vertex), shaderPath(shader.fragment), shaderPath(shader.geometry), name);
 	}
 
-	loadModel("../assets/Helmet/DamagedHelmet.gltf", "Helmet");
-	loadModel("../assets/Sponza/Sponza.gltf", "Sponza");
-	loadModel("../assets/scene.gltf", "Glass");
-	loadEnvironmentMap("default", "../assets/newport_loft.hdr", getShader("equirectangularToCubemap"),
+	const auto& assets = appPaths().assets;
+	loadModel((assets / "Helmet/DamagedHelmet.gltf").string(), "Helmet");
+	loadModel((assets / "Sponza/Sponza.gltf").string(), "Sponza");
+	loadModel((assets / "scene.gltf").string(), "Glass");
+	loadEnvironmentMap("default", (assets / "newport_loft.hdr").string(), getShader("equirectangularToCubemap"),
 					   getShader("irradiance"), getShader("prefilter"), getShader("brdf"));
 
 
@@ -46,22 +55,22 @@ void GraphicsManager::unloadResources()
 
 void GraphicsManager::reloadShaders()
 {
-	loadShader("Shaders/skybox.vert", "Shaders/skybox.frag", "Skybox");
-	loadShader("Shaders/shadowmap.vert", "Shaders/shadowmap.frag", "ShadowMap");
-	loadShader("Shaders/pointshadow.vert", "Shaders/pointshadow.frag", "Shaders/pointshadow.geom", "PointShadowMap");
-	loadShader("Shaders/hdr.vert", "Shaders/hdr.frag", "HDR");
-	loadShader("Shaders/bloomblur.vert", "Shaders/bloomblur.frag", "BloomBlur");
-	loadShader("Shaders/gbuffer.vert", "Shaders/gbuffer.frag", "GBuffer");
-	loadShader("Shaders/depth.vert", "Shaders/depth.frag", "Depth");
-	loadShader("Shaders/deferred.vert", "Shaders/deferred.frag", "Deferred");
-	loadShader("Shaders/ssao.vert", "Shaders/ssao.frag", "SSAO");
-	loadShader("Shaders/ssaoblur.vert", "Shaders/ssaoblur.frag", "SSAOBlur");
-	loadShader("Shaders/fxaa.vert", "Shaders/fxaa.frag", "FXAA");
-	loadShader("Shaders/motionblur.vert", "Shaders/motionblur.frag", "MotionBlur");
-	loadShader("Shaders/taa.vert", "Shaders/taa.frag", "TAA");
-	loadShader("Shaders/bloomextract.vert", "Shaders/bloomextract.frag", "BloomExtract");
-	loadShader("Shaders/ssr.vert", "Shaders/ssr.frag", "SSR");
-	loadShader("Shaders/forward.vert", "Shaders/forward.frag", "Forward");
+	loadShader(shaderPath("skybox.vert"), shaderPath("skybox.frag"), "Skybox");
+	loadShader(shaderPath("shadowmap.vert"), shaderPath("shadowmap.frag"), "ShadowMap");
+	loadShader(shaderPath("pointshadow.vert"), shaderPath("pointshadow.frag"), shaderPath("pointshadow.geom"), "PointShadowMap");
+	loadShader(shaderPath("hdr.vert"), shaderPath("hdr.frag"), "HDR");
+	loadShader(shaderPath("bloomblur.vert"), shaderPath("bloomblur.frag"), "BloomBlur");
+	loadShader(shaderPath("gbuffer.vert"), shaderPath("gbuffer.frag"), "GBuffer");
+	loadShader(shaderPath("depth.vert"), shaderPath("depth.frag"), "Depth");
+	loadShader(shaderPath("deferred.vert"), shaderPath("deferred.frag"), "Deferred");
+	loadShader(shaderPath("ssao.vert"), shaderPath("ssao.frag"), "SSAO");
+	loadShader(shaderPath("ssaoblur.vert"), shaderPath("ssaoblur.frag"), "SSAOBlur");
+	loadShader(shaderPath("fxaa.vert"), shaderPath("fxaa.frag"), "FXAA");
+	loadShader(shaderPath("motionblur.vert"), shaderPath("motionblur.frag"), "MotionBlur");
+	loadShader(shaderPath("taa.vert"), shaderPath("taa.frag"), "TAA");
+	loadShader(shaderPath("bloomextract.vert"), shaderPath("bloomextract.frag"), "BloomExtract");
+	loadShader(shaderPath("ssr.vert"), shaderPath("ssr.frag"), "SSR");
+	loadShader(shaderPath("forward.vert"), shaderPath("forward.frag"), "Forward");
 }
 
 void GraphicsManager::clear()

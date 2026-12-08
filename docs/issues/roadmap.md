@@ -2,12 +2,12 @@
 
 [Issue tracker](tracker.md) · [Verification playbook](verification.md) · [Progress and handoff](progress.md) · [Revalidation and decisions](decisions.md)
 
-The order below protects the current hybrid renderer while separating changes that can be tested on their own. R01 passed its independent local acceptance milestone. R02 passed independent acceptance review. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check. [Current checkpoint](progress.md#current-checkpoint)
+The order below protects the current hybrid renderer while separating changes that can be tested on their own. R01 passed its independent local acceptance milestone. R02 and R03 passed independent acceptance review. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check. [Current checkpoint](progress.md#current-checkpoint)
 
 ## How to schedule
 
 - Prerequisites express an implementation or verification dependency, including a necessary data producer or fixture. Recommended order also avoids conflicts in shared files. An otherwise ready batch can move earlier when its changes and verification do not conflict with ongoing work.
-- R01's recorded local baseline suffices to start downstream local work if the CI runner is still unavailable. Keep the unmet part of CE-BLD-006 open. Later performance and portability work must still satisfy its own evidence requirements.
+- One supported Windows machine is sufficient for local acceptance checks. R01's recorded local baseline suffices to start downstream local work if CI is unavailable. Keep the CI work tracked under CE-BLD-006.
 - Keep intermediate changes independently buildable and revertible. Large batches may be split in the card's change order. An issue can be verified before the rest of its batch, but downstream work needs the particular producer or milestone named in its card.
 - Serialize overlapping edits to `SRender.cpp`, `GraphicsManager.cpp`, `Texture.cpp`, common shader inputs and the app lifecycle. R06 and R09 can progress beside some startup/frame work subject to those touch points. R22 can start once R06 is stable, and R26 can start after R03. Do not use parallel edits to bypass an explicit dependency.
 
@@ -15,9 +15,9 @@ The order below protects the current hybrid renderer while separating changes th
 
 ### Startup and resource foundations
 
-- [R01](batches/foundations.md#r01) · Reproducible verification baseline · 4 issues. Local milestone accepted. Hosted CPU and designated GPU CI remain open.
+- [R01](batches/foundations.md#r01) · Reproducible verification baseline · 4 issues. Local milestone accepted. CPU and graphics CI remain open.
 - [R02](batches/foundations.md#r02) · Logging startup and configuration · 2 issues. Requires [R01](batches/foundations.md#r01). [Independent acceptance review](progress.md#r02-acceptance-2026-12-08)
-- [R03](batches/foundations.md#r03) · Build, launch and writable state · 3 issues. Requires [R02](batches/foundations.md#r02).
+- [R03](batches/foundations.md#r03) · Build, launch and writable state · 3 issues. Requires [R02](batches/foundations.md#r02). **Accepted.** [Independent acceptance review](progress.md#r03-final-acceptance-2026-12-08)
 - [R04](batches/foundations.md#r04) · Validated shader reload and input ownership · 3 issues. Requires [R03](batches/foundations.md#r03).
 - [R05](batches/foundations.md#r05) · Resource admission and startup unwind · 4 issues. Requires [R04](batches/foundations.md#r04).
 - [R06](batches/foundations.md#r06) · OpenGL diagnostics, VAOs and buffer safety · 3 issues. Requires [R02](batches/foundations.md#r02).

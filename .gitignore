@@ -11,3 +11,8 @@
 # Build output
 /build
 *.filters
+__pycache__/
+
+# Historical launch locations (current runtime state is under Local AppData)
+/src/logs/
+/src/imgui.ini

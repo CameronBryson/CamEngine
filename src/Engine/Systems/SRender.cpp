@@ -2,7 +2,9 @@
 #include "SRender.hpp"
 
 #include "Engine/Components.hpp"
+#include "Engine/Util/AppPaths.hpp"
 #include "Engine/Util/EngineUtil.hpp"
+#include "Engine/Util/Logging.hpp"
 #include "Engine/Util/platform.hpp"
 
 #include "BaseScene.hpp"
@@ -125,7 +127,31 @@ void SRender::initImGui()
 	GLFWwindow* window = GameManager::getGLFWWindow();
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
-	ImGuiIO& io = ImGui::GetIO(); (void)io;
+	ImGuiIO& io = ImGui::GetIO();
+	io.IniFilename = nullptr;
+
+	const auto& paths = appPaths();
+	bool hasSavedLayout = false;
+	if (!paths.state.empty())
+	{
+		const auto iniFile = paths.state / "imgui.ini";
+		std::error_code error;
+		std::filesystem::create_directories(paths.state, error);
+		if (!error)
+			hasSavedLayout = std::filesystem::exists(iniFile, error);
+		if (!error && (!hasSavedLayout || std::filesystem::is_regular_file(iniFile, error)))
+		{
+			mImGuiIniFilename = iniFile.string();
+			io.IniFilename = mImGuiIniFilename.c_str();
+		}
+		else
+		{
+			LOG_WARN(logging::gEngineLogger, "Could not use ImGui settings file '{}': {}",
+					 iniFile.string(), error ? error.message() : "not a regular file");
+		}
+	}
+	if (!hasSavedLayout || !io.IniFilename)
+		ImGui::LoadIniSettingsFromDisk(paths.imguiDefaults.string().c_str());
 
 	float xscale, yscale;
 	glfwGetWindowContentScale(window, &xscale, &yscale);

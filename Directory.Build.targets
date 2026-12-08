@@ -1,0 +1,48 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'CamEngine'">
+    <Manifest Include="$(MSBuildThisFileDirectory)src\CamEngine.manifest" />
+  </ItemGroup>
+  <PropertyGroup>
+    <_CamEngineStageInventory>$(IntDir)CamEngineResources.txt</_CamEngineStageInventory>
+  </PropertyGroup>
+
+  <Target Name="ReadCamEngineResourceInventory">
+    <ReadLinesFromFile File="$(_CamEngineStageInventory)" Condition="Exists('$(_CamEngineStageInventory)')">
+      <Output TaskParameter="Lines" ItemName="_CamEnginePreviouslyStaged" />
+    </ReadLinesFromFile>
+  </Target>
+
+  <Target Name="StageCamEngineResources" BeforeTargets="IncrementalClean" DependsOnTargets="ReadCamEngineResourceInventory"
+          Condition="'$(MSBuildProjectName)' == 'CamEngine'">
+    <ItemGroup>
+      <_CamEngineShaders Include="$(MSBuildThisFileDirectory)src\Shaders\**\*" />
+      <_CamEngineAssets Include="$(MSBuildThisFileDirectory)assets\**\*" />
+      <_CamEngineStaged Include="@(_CamEngineShaders->'Shaders\%(RecursiveDir)%(Filename)%(Extension)')" />
+      <_CamEngineStaged Include="@(_CamEngineAssets->'assets\%(RecursiveDir)%(Filename)%(Extension)')" />
+      <_CamEngineStaged Include="imgui-default.ini" />
+      <_CamEngineStale Include="@(_CamEnginePreviouslyStaged)" Exclude="@(_CamEngineStaged)" />
+    </ItemGroup>
+    <Error Condition="'@(_CamEngineShaders)' == ''" Text="Missing CamEngine shader inputs in $(MSBuildThisFileDirectory)src\Shaders" />
+    <Error Condition="'@(_CamEngineAssets)' == ''" Text="Missing CamEngine asset inputs in $(MSBuildThisFileDirectory)assets" />
+    <Copy SourceFiles="@(_CamEngineShaders);@(_CamEngineAssets);$(MSBuildThisFileDirectory)src\imgui-default.ini"
+          DestinationFiles="@(_CamEngineStaged->'$(TargetDir)%(Identity)')"
+          SkipUnchangedFiles="true">
+      <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
+    </Copy>
+    <Delete Files="@(_CamEngineStale->'$(TargetDir)%(Identity)')" />
+    <WriteLinesToFile File="$(_CamEngineStageInventory)" Lines="@(_CamEngineStaged)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="CleanCamEngineResources" BeforeTargets="_PrepareForClean;_PrepareForRebuild"
+          DependsOnTargets="ReadCamEngineResourceInventory" Condition="'$(MSBuildProjectName)' == 'CamEngine'">
+    <Delete Files="@(_CamEnginePreviouslyStaged->'$(TargetDir)%(Identity)');$(_CamEngineStageInventory)" />
+  </Target>
+
+  <Target Name="CamEngineIntelliSense" DependsOnTargets="GetClCommandLines">
+    <Message Importance="high" Text="CamEngineCompiler=$(VC_ExecutablePath_x64)\cl.exe" />
+    <Message Importance="high" Text="CamEngineSystemIncludes=$(IncludePath)" />
+    <Message Importance="high"
+             Text="CamEngineSources=%(ClCommandLines.Files)&#xA;CamEngineCommand=%(ClCommandLines.Identity)" />
+  </Target>
+</Project>

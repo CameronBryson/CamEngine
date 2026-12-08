@@ -5,6 +5,7 @@
 #include <spdlog/sinks/basic_file_sink.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/cfg/env.h>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <cassert> // Include for assert
@@ -22,9 +23,9 @@ enum class LogLevel {
     Off = spdlog::level::off
 };
 
-// Call on the startup thread before using the global loggers. File sinks are optional.
+// Call on the startup thread before using the global loggers. An empty directory enables console logging only.
 // Repeated calls during an active session keep the existing loggers and levels.
-[[nodiscard]] bool init(LogLevel level = LogLevel::Info);
+[[nodiscard]] bool init(const std::filesystem::path& directory, LogLevel level = LogLevel::Info);
 
 // Set the global log level
 void setGlobalLevel(LogLevel level);

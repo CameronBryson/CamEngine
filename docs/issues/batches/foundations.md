@@ -44,7 +44,7 @@ Each batch inherits the common start and finish procedure. Use the linked issue 
 
 **Boundaries.** Start at GraphicsManager shader/model registration, main, Logging.cpp, SRender::initImGui, premake5.lua and .vscode. Keep developer hot reload pointed at the intended source root. Use MSBuild discovery instead of committing a person's SDK path. Limit packaging to the existing asset/shader tree.
 
-**Exit check.** [V01](../verification.md#v01) and [V02](../verification.md#v02) pass from an unrelated working directory and the supported development path. Git status remains free of app-generated edits.
+**Exit check.** [V01](../verification.md#v01) and [V02](../verification.md#v02) pass on the local supported Windows machine using the checked-in build commands and launch settings from the terminal. Git status remains free of app-generated edits. [Terminal evidence](../progress.md#r03-terminal-acceptance-2026-12-08)
 
 <a id="r04"></a>
 

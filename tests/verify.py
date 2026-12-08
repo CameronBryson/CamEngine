@@ -4,6 +4,7 @@ import argparse
 from contextlib import nullcontext
 import ctypes
 from ctypes import wintypes
+import json
 import os
 from pathlib import Path
 import shutil
@@ -15,7 +16,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "build" / "verification"
-CONFIGURATIONS = ("Debug", "Release")
+sys.path.insert(0, str(ROOT))
+from build import CONFIGURATIONS, find_msbuild
 
 
 def require(condition, message):
@@ -23,25 +25,11 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
-def find_msbuild():
-    vswhere = Path(os.environ["ProgramFiles(x86)"]) / "Microsoft Visual Studio/Installer/vswhere.exe"
-    if vswhere.is_file():
-        output = subprocess.check_output(
-            [str(vswhere), "-latest", "-products", "*", "-version", "[17.0,18.0)",
-             "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-             "-find", r"MSBuild\**\Bin\amd64\MSBuild.exe"],
-            text=True,
-        ).splitlines()
-        if output:
-            return Path(output[0])
-    raise RuntimeError("VS2022 x64 MSBuild was not found. Install the C++ Build Tools or pass --msbuild.")
-
-
-def run_logged(command, log, *, cwd=ROOT, env=None, timeout=1200):
+def run_logged(command, log, *, cwd=ROOT, env=None, timeout=1200, expected=0):
     print(f"{subprocess.list2cmdline(command)} (log: {log})", flush=True)
     with log.open("wb") as stream:
         result = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
-    require(result.returncode == 0, f"Exit {result.returncode}; see {log}")
+    require(result.returncode == expected, f"Exit {result.returncode}, expected {expected}; see {log}")
     return log.read_text(encoding="utf-8", errors="replace")
 
 
@@ -169,6 +157,8 @@ def verify_smoke(executable, working_directory, log, env):
                    "Shutting down logging system"):
         require(marker in output, f"Smoke missed {marker!r}; see {log}")
     require("[error]" not in output and "[critical]" not in output, f"Smoke emitted engine errors; see {log}")
+    require(output.count("Successfully created shader program") == 18,
+            f"Smoke changed startup program inventory; see {log}")
     return output
 
 
@@ -197,7 +187,7 @@ def verify_logging(executable, cwd, artifacts, env, suffix):
                 f"Logging fixture did not write all console messages; see {log}")
         if blocked:
             diagnostic = "could not prepare" if blocked == "logs" else "could not open"
-            require(output.count(f"Logging: {diagnostic} '{blocked}'") == 1,
+            require(output.count(f"Logging: {diagnostic} '{work / blocked}'") == 1,
                     f"Missing or repeated fallback diagnostic; see {log}")
         if scenario == "registration-failure":
             require("Error initializing logging system:" in output and "Logging fixture restarted" in output,
@@ -213,15 +203,76 @@ def verify_logging(executable, cwd, artifacts, env, suffix):
 
 def stage_build_inputs(project):
     project.mkdir()
-    for file in ("premake5.exe", "premake5.lua"):
+    for file in ("premake5.exe", "premake5.lua", "build.py", "Directory.Build.targets"):
         shutil.copyfile(ROOT / file, project / file)
-    shutil.copytree(ROOT / "dependencies", project / "dependencies")
+    for directory in ("dependencies", "assets", ".vscode"):
+        shutil.copytree(ROOT / directory, project / directory)
     shutil.copytree(ROOT / "src", project / "src",
                     ignore=shutil.ignore_patterns("*.vcxproj", "*.vcxproj.*", "logs", "imgui.ini"))
     shutil.copytree(ROOT / "tests", project / "tests", ignore=shutil.ignore_patterns("__pycache__"))
 
 
-def build_variant(project, artifacts, msbuild, mode):
+def editor_profiles(project):
+    settings = project / ".vscode"
+    tasks = json.loads((settings / "tasks.json").read_text(encoding="utf-8"))
+    launch_text = (settings / "launch.json").read_text(encoding="utf-8")
+    launch = json.loads("\n".join(line for line in launch_text.splitlines()
+                                  if not line.lstrip().startswith("//")))
+    return ({task["label"]: task for task in tasks["tasks"]},
+            {profile["name"]: profile for profile in launch["configurations"]})
+
+
+def verify_staging(project, output):
+    for source, destination in ((project / "src/Shaders", output / "Shaders"),
+                                (project / "assets", output / "assets")):
+        source_files = {file.relative_to(source) for file in source.rglob("*") if file.is_file()}
+        output_files = {file.relative_to(destination) for file in destination.rglob("*") if file.is_file()}
+        require(source_files == output_files, f"Wrong staged inventory in {destination}")
+        for file in source_files:
+            require((source / file).read_bytes() == (destination / file).read_bytes(),
+                    f"Wrong staged contents for {destination / file}")
+    require((project / "src/imgui-default.ini").read_bytes() == (output / "imgui-default.ini").read_bytes(),
+            "Wrong staged ImGui seed")
+
+
+def verify_intellisense(project, configuration):
+    settings = json.loads((project / ".vscode/c_cpp_properties.json").read_text(encoding="utf-8"))
+    profile = next(item for item in settings["configurations"] if item["name"] == f"{configuration} x64")
+    database = Path(profile["compileCommands"].replace("${workspaceFolder}", str(project)))
+    entries = json.loads(database.read_text(encoding="utf-8"))
+    expected = {str(file) for file in (project / "src").rglob("*.cpp")}
+    require(len(entries) == len(expected) and {entry["file"] for entry in entries} == expected,
+            f"Missing or duplicate translation units in {database}")
+    define = "DEBUG" if configuration == "Debug" else "NDEBUG"
+    for entry in entries:
+        command = entry["command"]
+        require(f"/D {define} " in command and "/std:c++latest " in command and "/arch:AVX2 " in command
+                and "cl.exe" in command and "\\ucrt" in command and "\\um" in command
+                and "/D SPDLOG_COMPILED_LIB " in command,
+                f"Missing project or SDK settings in {database}: {entry['file']}")
+
+
+def verify_incremental_staging(project, output, artifacts, msbuild):
+    source = project / "assets/staging-probe.txt"
+    staged = output / "assets" / source.name
+    unchanged = output / "Shaders/skybox.vert"
+    timestamp = unchanged.stat().st_mtime_ns
+    command = [str(msbuild), str(project / "CamEngine.sln"),
+               "/p:Configuration=Debug", "/p:Platform=x64", "/nologo", "/v:minimal"]
+
+    source.write_text("added\n", encoding="utf-8")
+    run_logged(command, artifacts / "staging-add.log")
+    require(staged.read_bytes() == source.read_bytes(), "Incremental build missed an added asset")
+    source.write_text("changed contents\n", encoding="utf-8")
+    run_logged(command, artifacts / "staging-edit.log")
+    require(staged.read_bytes() == source.read_bytes(), "Incremental build missed a changed asset")
+    source.unlink()
+    run_logged(command, artifacts / "staging-remove.log")
+    require(not staged.exists(), "Incremental build retained a deleted asset")
+    require(unchanged.stat().st_mtime_ns == timestamp, "Incremental build rewrote an unchanged shader")
+
+
+def build_variant(project, artifacts, msbuild, mode, caller):
     premake = [str(project / "premake5.exe"), "vs2022"]
     build = project / "build"
     solution_directory = project
@@ -239,27 +290,122 @@ def build_variant(project, artifacts, msbuild, mode):
         # Keep the path passed to MSBuild independent of the checkout depth.
         diagnostic = project / f"{suffix}-msbuild.log"
         try:
-            run_logged([str(msbuild), str(solution_directory / "CamEngine.sln"), *targets,
-                        f"/p:Configuration={configuration}", "/p:Platform=x64", "/nologo", "/v:normal", "/fl",
-                        f"/flp:logfile={diagnostic.name};verbosity=diagnostic"],
-                       artifacts / f"{suffix}-build.log", cwd=project)
+            if mode == "ordinary":
+                tasks, launch = editor_profiles(project)
+                task = tasks[launch[configuration]["preLaunchTask"]]
+                args = [arg.replace("${workspaceFolder}", str(project)) for arg in task["args"]]
+                require(task["type"] == "process" and task["command"] == "python", "Wrong editor build entry point")
+                env = {**os.environ, "CAMENGINE_MSBUILD": str(msbuild)}
+                run_logged([sys.executable, *args, "--build-log", str(diagnostic)],
+                           artifacts / f"{suffix}-build.log", cwd=caller, env=env)
+                verify_staging(project, build / configuration / "bin")
+                verify_intellisense(project, configuration)
+            else:
+                run_logged([str(msbuild), str(solution_directory / "CamEngine.sln"), *targets,
+                            f"/p:Configuration={configuration}", "/p:Platform=x64", "/nologo", "/v:normal", "/fl",
+                            f"/flp:logfile={diagnostic.name};verbosity=diagnostic"],
+                           artifacts / f"{suffix}-build.log", cwd=project)
         finally:
             if diagnostic.is_file():
                 shutil.copyfile(diagnostic, artifacts / diagnostic.name)
     return build
 
 
+def verify_launch(project, ordinary_build, caller, artifacts, env, configuration):
+    output = ordinary_build / configuration / "bin"
+    _, launch = editor_profiles(project)
+    profile = launch[configuration]
+    editor_exe = Path(profile["program"].replace("${workspaceFolder}", str(project)))
+    editor_cwd = Path(profile["cwd"].replace("${workspaceFolder}", str(project)))
+    editor_env = {item["name"]: item["value"].replace("${workspaceFolder}", str(project))
+                  for item in profile["environment"]}
+
+    install = caller / f"{configuration} install \u6587"
+    install.mkdir()
+    for directory in ("assets", "Shaders"):
+        shutil.copytree(output / directory, install / directory)
+    for filename in ("CamEngine.exe", "imgui-default.ini"):
+        shutil.copyfile(output / filename, install / filename)
+
+    state = caller / f"{configuration} state \u6587"
+    exe = output / "CamEngine.exe"
+    layout = state / "imgui.ini"
+    for name, app, cwd, extra_env in (
+        ("root", exe, project, {}),
+        ("output", exe, output, {}),
+        ("editor", editor_exe, editor_cwd, editor_env),
+        ("installed", install / exe.name, caller, {}),
+    ):
+        log = artifacts / f"{configuration}-{name}-smoke.log"
+        verify_smoke(app, cwd, log, {**env, **extra_env, "CAMENGINE_STATE_DIR": str(state)})
+        require(all("Entering main loop" in (state / "logs" / file).read_text(encoding="utf-8")
+                    for file in ("engine.log", "engine_rotating.log")), f"Missing state logs; see {log}")
+        settings = layout.read_text(encoding="utf-8")
+        if name == "root":
+            require("[Window][Hello, ImGui!]" in settings, f"Seed layout was not loaded; see {log}")
+            # Put an active panel at a valid and distinguishable position for the next runs.
+            section = "[Window][Performance Statistics]\n"
+            before, panel = settings.split(section, 1)
+            _, _, after = panel.partition("\n")
+            layout.write_text(f"{before}{section}Pos=137,183\n{after}", encoding="utf-8")
+        else:
+            require("[Window][Performance Statistics]\nPos=137,183\n" in settings,
+                    f"Saved panel position was not restored; see {log}")
+        require(not (cwd / "logs").exists() and not (cwd / "imgui.ini").exists(),
+                f"Smoke wrote state to caller directory {cwd}")
+
+    # The explicit editor shader path remains usable without a staged shader directory.
+    (install / "Shaders").rename(install / "unstaged-shaders")
+    blocked = caller / f"{configuration}-blocked-state"
+    blocked.touch()
+    log = artifacts / f"{configuration}-blocked-state-smoke.log"
+    result = verify_smoke(install / exe.name, caller, log,
+                          {**env, **editor_env, "CAMENGINE_STATE_DIR": str(blocked)})
+    require("Logging: could not prepare" in result and "Could not use ImGui settings file" in result
+            and blocked.is_file(), f"Unavailable writable state did not fall back to console; see {log}")
+
+    blocked_logs = caller / f"{configuration}-blocked-logs"
+    blocked_logs.mkdir()
+    (blocked_logs / "logs").touch()
+    log = artifacts / f"{configuration}-blocked-logs-smoke.log"
+    result = verify_smoke(exe, caller, log, {**env, "CAMENGINE_STATE_DIR": str(blocked_logs)})
+    require(f"Logging: could not prepare '{blocked_logs / 'logs'}'" in result
+            and (blocked_logs / "imgui.ini").is_file(), f"Blocked logs interfered with layout persistence; see {log}")
+
+    failure_env = {**env, "CAMENGINE_STATE_DIR": str(state)}
+    for label, directory, extra_env in (
+        ("missing-shaders", install / "Shaders", {}),
+        ("missing-assets", install / "assets", editor_env),
+    ):
+        if label == "missing-assets":
+            directory.rename(install / "unstaged-assets")
+        for suffix, level_env in (("", {}), ("-global-off", {"SPDLOG_LEVEL": "off"}),
+                                  ("-engine-off", {"SPDLOG_LEVEL": "engine=off"})):
+            log = artifacts / f"{configuration}-{label}{suffix}.log"
+            result = run_logged([str(install / exe.name)], log, cwd=caller,
+                                env={**failure_env, **extra_env, **level_env}, timeout=30, expected=1)
+            prefix = f"CamEngine: Required resource directory '{directory}' is unavailable: "
+            require(any(line.startswith(prefix) and line[len(prefix):].strip() for line in result.splitlines())
+                    and "Initializing engine systems" not in result, f"Missing pre-OpenGL path error; see {log}")
+    verify_staging(project, output)
+
+
 def verify(scratch, artifacts, msbuild, graphics):
     env = dict(os.environ)
-    env.pop("SPDLOG_LEVEL", None)
+    for key in ("SPDLOG_LEVEL", "CAMENGINE_SHADER_DIR", "CAMENGINE_STATE_DIR"):
+        env.pop(key, None)
     if not graphics:
         verify_bootstrap(scratch, artifacts, env)
 
     project = scratch / "project"
     stage_build_inputs(project)
-    ordinary_build = build_variant(project, artifacts, msbuild, "ordinary")
+    caller = scratch / "unrelated caller"
+    caller.mkdir()
+    ordinary_build = build_variant(project, artifacts, msbuild, "ordinary", caller)
+    if not graphics:
+        verify_incremental_staging(project, ordinary_build / "Debug/bin", artifacts, msbuild)
     for mode in ("baseline",) if graphics else ("baseline", "trace"):
-        build = build_variant(project, artifacts, msbuild, mode)
+        build = build_variant(project, artifacts, msbuild, mode, caller)
         for configuration in CONFIGURATIONS:
             suffix = f"{mode}-{configuration}"
             binaries = build / configuration / "bin"
@@ -276,23 +422,12 @@ def verify(scratch, artifacts, msbuild, graphics):
                     verify_logging(binaries / "CamEngineVerification.exe", cwd, artifacts, env, suffix)
 
     if graphics:
-        smoke = scratch / "smoke"
-        shutil.copytree(ROOT / "assets", smoke / "assets")
         for configuration in CONFIGURATIONS:
-            executable = ordinary_build / configuration / "bin/CamEngine.exe"
-            for suffix in (configuration, f"{configuration}-blocked-logs"):
-                working_directory = smoke / suffix
-                shutil.copytree(project / "src/Shaders", working_directory / "Shaders")
-                blocked = suffix != configuration
-                if blocked:
-                    (working_directory / "logs").touch()
-                log = artifacts / f"{suffix}-smoke.log"
-                output = verify_smoke(executable, working_directory, log, env)
-                if blocked:
-                    require("Logging: could not prepare 'logs'" in output, f"Missing startup fallback diagnostic; see {log}")
+            verify_launch(project, ordinary_build, caller, artifacts, env, configuration)
 
 
 def main():
+    sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--graphics", action="store_true", help="Run hidden OpenGL fixtures and the default application smoke")
     parser.add_argument("--msbuild", type=Path, help="Path to the VS2022 x64 MSBuild executable")
@@ -301,7 +436,7 @@ def main():
     args = parser.parse_args()
     require(sys.platform == "win32", "This verification runner requires Windows and VS2022 x64")
     require((ROOT / "dependencies/conandeps.premake5.lua").is_file(), "Run init.py to generate the Conan dependencies first")
-    msbuild = args.msbuild.resolve() if args.msbuild else find_msbuild()
+    msbuild = find_msbuild(args.msbuild)
 
     scratch_root = args.scratch_root.resolve() if args.scratch_root else Path(tempfile.gettempdir())
     scratch_root.mkdir(parents=True, exist_ok=True)

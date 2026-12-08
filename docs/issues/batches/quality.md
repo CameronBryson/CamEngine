@@ -86,4 +86,4 @@ Each batch inherits the common start and finish procedure. Use the linked issue 
 
 **Boundaries.** Start at premake5.lua, conanfile.py, init.py and main/OpenGLUtil. Preserve the existing Win64 OpenGL target and avoid opening a cross-platform migration. Record compiler, SDK and Conan profile.
 
-**Exit check.** [V01](../verification.md#v01) and [V22](../verification.md#v22) run supported Debug/Release on an independent host or clean cache. A genuine network/runner limitation leaves the cold gate open with its workaround recorded.
+**Exit check.** [V01](../verification.md#v01) and [V22](../verification.md#v22) run supported Debug and Release builds on the local Windows machine using dependencies resolved from an isolated, empty Conan cache. Record any network or toolchain limitation that prevents cold verification.

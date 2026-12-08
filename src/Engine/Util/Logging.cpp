@@ -15,24 +15,25 @@ std::shared_ptr<spdlog::logger> gResourceLogger;
 namespace {
 
 using StartupLoggers = std::array<std::shared_ptr<spdlog::logger>, 3>;
+std::filesystem::path logDirectory;
 
 template <typename Sink, typename... Args>
-void attachFileSink(const StartupLoggers& loggers, const char* path, Args&&... args) {
+void attachFileSink(const StartupLoggers& loggers, const std::filesystem::path& path, Args&&... args) {
     try {
-        auto sink = std::make_shared<Sink>(path, std::forward<Args>(args)...);
+        auto sink = std::make_shared<Sink>(path.string(), std::forward<Args>(args)...);
         sink->set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%l] [%n] %v");
         for (const auto& logger : loggers) {
             logger->sinks().push_back(sink);
         }
     }
     catch (const spdlog::spdlog_ex& e) {
-        std::fprintf(stderr, "Logging: could not open '%s': %s\n", path, e.what());
+        std::fprintf(stderr, "Logging: could not open '%s': %s\n", path.string().c_str(), e.what());
     }
 }
 
 } // namespace
 
-bool init(LogLevel level) {
+bool init(const std::filesystem::path& directory, LogLevel level) {
     if (gEngineLogger) {
         return true;
     }
@@ -62,17 +63,23 @@ bool init(LogLevel level) {
         spdlog::flush_on(spdlog::level::err);
         loadEnvLevels();
 
-        std::error_code directory_error;
-        std::filesystem::create_directory("logs", directory_error);
-        if (directory_error) {
-            std::fprintf(stderr, "Logging: could not prepare 'logs': %s\n", directory_error.message().c_str());
-        }
-        else {
-            attachFileSink<spdlog::sinks::basic_file_sink_mt>(loggers, "logs/engine.log", true);
-            attachFileSink<spdlog::sinks::rotating_file_sink_mt>(loggers, "logs/engine_rotating.log", 5 * 1024 * 1024, 3);
+        logDirectory = directory;
+        if (!logDirectory.empty()) {
+            std::error_code directory_error;
+            std::filesystem::create_directories(logDirectory, directory_error);
+            if (directory_error) {
+                std::fprintf(stderr, "Logging: could not prepare '%s': %s\n",
+                             logDirectory.string().c_str(), directory_error.message().c_str());
+            }
+            else {
+                attachFileSink<spdlog::sinks::basic_file_sink_mt>(loggers, logDirectory / "engine.log", true);
+                attachFileSink<spdlog::sinks::rotating_file_sink_mt>(loggers, logDirectory / "engine_rotating.log",
+                                                                   5 * 1024 * 1024, 3);
+            }
         }
     }
     catch (const std::exception& e) {
+        logDirectory.clear();
         while (registered != 0) {
             spdlog::drop(loggers[--registered]->name());
         }
@@ -149,16 +156,18 @@ void shutdown() {
     gResourceLogger.reset();
     gGraphicsLogger.reset();
     gEngineLogger.reset();
+    logDirectory.clear();
 }
 
 std::shared_ptr<spdlog::logger> getLogger(const std::string& name) {
     auto logger = spdlog::get(name);
     if (!logger) {
         // Create a new logger if it doesn't exist
-        logger = std::make_shared<spdlog::logger>(name, spdlog::sinks_init_list{
-            std::make_shared<spdlog::sinks::stdout_color_sink_mt>(),
-            std::make_shared<spdlog::sinks::basic_file_sink_mt>("logs/" + name + ".log", true)
-        });
+        logger = std::make_shared<spdlog::logger>(name, std::make_shared<spdlog::sinks::stdout_color_sink_mt>());
+        if (!logDirectory.empty()) {
+            logger->sinks().push_back(std::make_shared<spdlog::sinks::basic_file_sink_mt>(
+                (logDirectory / (name + ".log")).string(), true));
+        }
         spdlog::register_logger(logger);
         LOG_DEBUG(gEngineLogger, "Created new logger: {}", name);
     }
