@@ -19,6 +19,7 @@ The documentation describes the local `AI-` working tree investigated on Decembe
 
 ## Where to start a change
 
+- For remediation work, use the current [issue tracker](../issues/tracker.md) and [batch roadmap](../issues/roadmap.md). This chapter set describes the audited implementation and supplies technical context for executing those batches.
 - For a scene or control change, start at [`TestScene::init`](../../src/Engine/Scenes/TestScene.cpp#L15) and follow the [runtime](runtime.md) update order.
 - For a visual defect, identify its producing pass and first consumer in [rendering](rendering.md). Check format, coordinate space, draw/read bindings, viewport, and shader sampler together.
 - For an imported model defect, trace [`GraphicsManager::loadModel`](../../src/Engine/Managers/GraphicsManager.cpp#L264) into node transforms, per-mesh materials, and texture role handling.

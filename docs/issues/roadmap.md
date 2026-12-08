@@ -1,45 +1,73 @@
 # Remediation roadmap
 
-[Issue index](README.md) · [Coverage and evidence](audit-record.md)
+[Issue tracker](tracker.md) · [Verification playbook](verification.md) · [Progress and handoff](progress.md) · [Revalidation and decisions](decisions.md)
 
-Order the work around observable contracts. Several visual symptoms have multiple upstream causes. A bright patch, a two-surface motion fixture, a model carrying an asymmetric transform, and a strict GL state test are more diagnostic than judging the default scene alone.
+The recommended order below protects the current hybrid renderer while separating changes that can be tested on their own. Start with **R01**. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check.
 
-## 1. Make failures reproducible and startup safe
+## How to schedule
 
-Set up the small CPU, build and GL tests described by [CE-BLD-006](build.md#ce-bld-006). Start by making known failure cases visible in automation. Fresh Debug and Release smoke should remain prerequisites. Add the isolated log-path blocker, missing required model, invalid shader swap, independent read/draw framebuffer bindings, and constant-radiance exercises from the [audit record](audit-record.md#new-verification).
+- Prerequisites express an implementation or verification dependency, including a necessary data producer or fixture. Recommended order also avoids conflicts in shared files. An otherwise ready batch can move earlier when its changes and verification do not conflict with ongoing work.
+- R01's recorded local baseline suffices to start downstream local work if the CI runner is still unavailable. Keep the unmet part of CE-BLD-006 open. Later performance and portability work must still satisfy its own evidence requirements.
+- Keep intermediate changes independently buildable and revertible. Large batches may be split in the card's change order. An issue can be verified before the rest of its batch, but downstream work needs the particular producer or milestone named in its card.
+- Serialize overlapping edits to `SRender.cpp`, `GraphicsManager.cpp`, `Texture.cpp`, common shader inputs and the app lifecycle. R06 and R09 can progress beside some startup/frame work subject to those touch points. R22 can start once R06 is stable, and R26 can start after R03. Do not use parallel edits to bypass an explicit dependency.
 
-- Fix startup logging and asset-validity crashes first. Publish only validated shaders, models and textures. Resolve failed loads at the boundary, use a valid explicit fallback where supported, preserve the previous linked program on reload, and make the user-facing reload request one-shot. [CE-RUN-002](runtime.md#ce-run-002) · [CE-RES-005](resources.md#ce-res-005) · [CE-RES-006](resources.md#ce-res-006) · [CE-RES-007](resources.md#ce-res-007) · [CE-RUN-005](runtime.md#ce-run-005)
-- Decouple the bootstrap, app resource root, and writable runtime state from the invoking directory and individual developer setup. Treat complete backend/context unwind as a follow-on to the controlled startup outcomes. [CE-BLD-001](build.md#ce-bld-001) · [CE-BLD-002](build.md#ce-bld-002) · [CE-BLD-005](build.md#ce-bld-005) · [CE-RUN-004](runtime.md#ce-run-004)
-- **Exit condition.** Required-file and broken-shader cases fail in a controlled, distinguishable way. A normal startup still links all registered stages and exits normally. Project generation stops on dependency failure.
+## Batch order
 
-## 2. Establish framebuffer, radiance and camera contracts
+### Startup and resource foundations
 
-- Define explicit render-target sizes, draw/read binding effects, viewport policy and reallocation. Fix the wrapper's attachment ownership and the drawable resize route as related patches with separate wrapper and application tests. Preserve external mip attachment use in the IBL bake. [CE-RES-008](resources.md#ce-res-008) · [CE-RES-012](resources.md#ce-res-012) · [CE-REN-004](renderer.md#ce-ren-004)
-- Keep SSR and TAA intermediates in floating point, use the actual bloom result, and seed TAA into a known draw target. Establish one camera snapshot and one history-validity policy used for input, culling, camera/mesh matrices and color history. The TAA clear fix can be tested and merged independently while the snapshot refactor proceeds. [CE-REN-001](renderer.md#ce-ren-001) · [CE-REN-005](renderer.md#ce-ren-005) · [CE-REN-002](renderer.md#ce-ren-002) · [CE-REN-003](renderer.md#ce-ren-003) · [CE-RUN-001](runtime.md#ce-run-001)
-- **Exit condition.** Values above one survive both enabled pre-tone effects. First/reset frames draw and blit from the correct target. All one-, two- and three-pass bloom cases sample the final write. View, culling and constants agree after movement; resize and restore use consistent valid extents.
+- [R01](batches/foundations.md#r01) · Reproducible verification baseline · 4 issues. Entry batch.
+- [R02](batches/foundations.md#r02) · Logging startup and configuration · 2 issues. Requires [R01](batches/foundations.md#r01).
+- [R03](batches/foundations.md#r03) · Build, launch and writable state · 3 issues. Requires [R02](batches/foundations.md#r02).
+- [R04](batches/foundations.md#r04) · Validated shader reload and input ownership · 3 issues. Requires [R03](batches/foundations.md#r03).
+- [R05](batches/foundations.md#r05) · Resource admission and startup unwind · 4 issues. Requires [R04](batches/foundations.md#r04).
+- [R06](batches/foundations.md#r06) · OpenGL diagnostics, VAOs and buffer safety · 3 issues. Requires [R02](batches/foundations.md#r02).
 
-## 3. Repair imported surface semantics before comparing materials and shadows
+### Frame state and HDR correctness
 
-- Fix the Assimp matrix conversion and resource identity. Upload textures with explicit stride, color space and alpha rules before validating shader factors. Ensure the scene hierarchy has a validated mutation path before relying on transformed bounds, culling, orientation and history in new scenes. [CE-RES-001](resources.md#ce-res-001) · [CE-RES-002](resources.md#ce-res-002) · [CE-RES-003](resources.md#ce-res-003) · [CE-RES-004](resources.md#ce-res-004) · [CE-RES-021](resources.md#ce-res-021) · [CE-RUN-003](runtime.md#ce-run-003)
-- Exercise mirrored and sheared transforms, map×factor semantics, and one shared alpha-mask rule for G-buffer and both shadow programs. Test rectangle shapes and camera angle separately from material classification. [CE-REN-010](renderer.md#ce-ren-010) · [CE-REN-011](renderer.md#ce-ren-011) · [CE-SHD-001](shaders.md#ce-shd-001) · [CE-SHD-002](shaders.md#ce-shd-002) · [CE-SHD-003](shaders.md#ce-shd-003)
-- Evaluate accurate scene bounds before shadow fitting. Build independent caster coverage and validate clip range, editable projection parameters and bias against real light-space fixtures. The point/spot absence or selection behavior is a separate feature decision. [CE-REN-006](renderer.md#ce-ren-006) · [CE-REN-007](renderer.md#ce-ren-007) · [CE-REN-008](renderer.md#ce-ren-008) · [CE-REN-009](renderer.md#ce-ren-009) · [CE-REN-021](renderer.md#ce-ren-021) · [CE-SHD-014](shaders.md#ce-shd-014)
-- **Exit condition.** Asymmetric glTF transforms match a reference, material readbacks match analytic factors and color space, a cutout agrees across all relevant passes, and an off-camera but light-visible caster behaves correctly.
+- [R07](batches/frame.md#r07) · Framebuffer ownership and state · 2 issues. Requires [R05](batches/foundations.md#r05), [R06](batches/foundations.md#r06).
+- [R08](batches/frame.md#r08) · HDR, temporal reset and bloom routing · 4 issues. Requires [R07](batches/frame.md#r07).
+- [R09](batches/frame.md#r09) · Camera and scene transforms · 4 issues. Requires [R05](batches/foundations.md#r05).
+- [R10](batches/frame.md#r10) · Drawable resize and frame scheduling · 3 issues. Requires [R07](batches/frame.md#r07), [R09](batches/frame.md#r09).
 
-## 4. Validate and improve screen-space and environment quality
+### Surface and shadow correctness
 
-- Resolve SSR projection clipping first, then stride, depth testing and compositing. Apply projective velocity and TAA surface validation after history and extent contracts are stable. Decide how transparent and sky pixels participate before tuning temporal rejection. [CE-SHD-007](shaders.md#ce-shd-007) · [CE-SHD-008](shaders.md#ce-shd-008) · [CE-SHD-009](shaders.md#ce-shd-009) · [CE-SHD-004](shaders.md#ce-shd-004) · [CE-SHD-005](shaders.md#ce-shd-005) · [CE-SHD-006](shaders.md#ce-shd-006) · [CE-REN-013](renderer.md#ce-ren-013) · [CE-REN-014](renderer.md#ce-ren-014)
-- Capture AO and FXAA fixtures at fixed extents. Use flat images, simple silhouettes and horizontal/vertical edges to isolate sampling and numeric defects from art content. Group small domain fixes with corresponding analytical checks. [CE-SHD-010](shaders.md#ce-shd-010) · [CE-SHD-011](shaders.md#ce-shd-011) · [CE-SHD-012](shaders.md#ce-shd-012) · [CE-SHD-015](shaders.md#ce-shd-015) · [CE-SHD-016](shaders.md#ce-shd-016)
-- Regenerate IBL from a directional periodic reference after the viewport fix. Verify source mip generation and LUT precision before rebalancing the specular/diffuse equations. [CE-RES-009](resources.md#ce-res-009) · [CE-RES-010](resources.md#ce-res-010) · [CE-RES-019](resources.md#ce-res-019) · [CE-SHD-013](shaders.md#ce-shd-013) · [CE-SHD-021](shaders.md#ce-shd-021)
-- **Exit condition.** The synthetic fixtures verify finite values, correct depth/coverage, expected edge direction, and stable history. Visual comparisons document the driver and effect settings.
+- [R11](batches/surface.md#r11) · Texture identity, storage and sampler policy · 5 issues. Requires [R05](batches/foundations.md#r05).
+- [R12](batches/surface.md#r12) · Material inputs and coverage parity · 4 issues. Requires [R11](batches/surface.md#r11).
+- [R13](batches/surface.md#r13) · Facing and tangent frames · 2 issues. Requires [R09](batches/frame.md#r09), [R12](batches/surface.md#r12).
+- [R14](batches/surface.md#r14) · Light admission and projection · 5 issues. Requires [R09](batches/frame.md#r09).
+- [R15](batches/surface.md#r15) · Shadow caster coverage and lookup · 4 issues. Requires [R13](batches/surface.md#r13), [R14](batches/surface.md#r14).
 
-## 5. Measure, then simplify and optimize
+### Temporal, screen-space and environment effects
 
-Replace blocking and ambiguous profiling first, and establish one clean Release baseline at fixed settings. Gather draw counts, CPU submission and GPU time separately. Measure residency separately from nominal attachment sizes. Then compare individual changes to material submission, draw-list construction, disabled shadow work, texture uploads, post-process copies and filter kernels. [CE-RUN-006](runtime.md#ce-run-006) · [CE-REN-017](renderer.md#ce-ren-017) · [CE-REN-020](renderer.md#ce-ren-020) · [CE-REN-018](renderer.md#ce-ren-018) · [CE-REN-019](renderer.md#ce-ren-019) · [CE-REN-015](renderer.md#ce-ren-015) · [CE-RES-017](resources.md#ce-res-017) · [CE-SHD-020](shaders.md#ce-shd-020)
+- [R16](batches/effects.md#r16) · Temporal snapshots, motion and sky · 4 issues. Requires [R08](batches/frame.md#r08), [R10](batches/frame.md#r10).
+- [R17](batches/effects.md#r17) · SSR ray and compositing correctness · 4 issues. Requires [R08](batches/frame.md#r08), [R10](batches/frame.md#r10).
+- [R18](batches/effects.md#r18) · Transparent composition and history confidence · 3 issues. Requires [R12](batches/surface.md#r12), [R16](batches/effects.md#r16), [R17](batches/effects.md#r17).
+- [R19](batches/effects.md#r19) · SSAO and FXAA sampling · 3 issues. Requires [R10](batches/frame.md#r10), [R13](batches/surface.md#r13).
+- [R20](batches/effects.md#r20) · Environment bake and split-sum IBL · 4 issues. Requires [R07](batches/frame.md#r07), [R12](batches/surface.md#r12).
 
-Decide supported renderer scope before activating incomplete MSAA, scaling light budgets or adding cross-platform builds. Narrow unused public interfaces when their contract duplicates a production path. Update the original technical documentation after the fixes and tests it describes. [CE-RES-011](resources.md#ce-res-011) · [CE-RES-022](resources.md#ce-res-022) · [CE-REN-016](renderer.md#ce-ren-016) · [CE-BLD-007](build.md#ce-bld-007) · [Documentation issues](documentation.md)
+### Verification, measurement and scope
 
-## Small patches to take independently
+- [R21](batches/quality.md#r21) · Repeatable CPU and GLSL contract validation · 1 issue. Requires [R14](batches/surface.md#r14), [R18](batches/effects.md#r18), [R19](batches/effects.md#r19), [R20](batches/effects.md#r20).
+- [R22](batches/quality.md#r22) · Asynchronous profiling and useful stats · 2 issues. Requires [R06](batches/foundations.md#r06).
+- [R23](batches/quality.md#r23) · Import and draw submission efficiency · 2 issues. Requires [R11](batches/surface.md#r11), [R15](batches/surface.md#r15), [R18](batches/effects.md#r18), [R22](batches/quality.md#r22).
+- [R24](batches/quality.md#r24) · Post-processing traffic and kernel efficiency · 3 issues. Requires [R18](batches/effects.md#r18), [R19](batches/effects.md#r19), [R20](batches/effects.md#r20), [R22](batches/quality.md#r22).
+- [R25](batches/quality.md#r25) · Optional framebuffer and graphics API scope · 3 issues. Requires [R07](batches/frame.md#r07), [R23](batches/quality.md#r23).
+- [R26](batches/quality.md#r26) · Supported platform and dependency reproducibility · 2 issues. Requires [R03](batches/foundations.md#r03).
 
-- Stop bootstrap on child-process failure, repair the TRACE argument, and declare `CTransform` where it is used. [CE-BLD-001](build.md#ce-bld-001) · [CE-BLD-003](build.md#ce-bld-003) · [CE-BLD-004](build.md#ce-bld-004)
-- Select the actual bloom source and define zero soft-knee and zero TAA threshold behavior. Retain a separate integration test to account for the upstream HDR clamp. [CE-REN-005](renderer.md#ce-ren-005) · [CE-SHD-016](shaders.md#ce-shd-016) · [CE-SHD-005](shaders.md#ce-shd-005)
-- Apply the requested runtime logger level after registration and consistently format mesh counts. [CE-RUN-008](runtime.md#ce-run-008) · [CE-REN-020](renderer.md#ce-ren-020)
+## Integration checkpoints
+
+- **Startup integration.** After R05 and R06, rerun Debug and Release, missing log/asset failure handling, bad-link reload, valid geometry reload, focus/navigation controls, and legal GL setup. Check the same normal demo from an independent working directory.
+
+- **Frame integration.** After R10, compare first/reset and stationary frames, movement with UI open and closed, viewport/depth after resize, and HDR samples before tone mapping. Include all combinations of SSR and TAA and multiple blur counts. Use the post targets rather than only a final screenshot.
+
+- **Scene integration.** After R15, verify one imported glTF fixture through color, normals, and shadow coverage. Include backside and mirrored geometry, a sheared hierarchy, off-camera casters, invalid lights, and the known default scene.
+
+- **Effects integration.** After R21, capture active pass data for controlled motion, disocclusion, transparency, an SSR ray leaving the visible frustum, AO/FXAA edge fixtures and analytic environment bake. Recheck CPU/GLSL layouts and intended display encoding.
+
+- **Completion.** Verify each issue in its accepted scope or record a concrete evidence-based defer/merge decision. Rerun the relevant integration suite at one exact revision. Record any unrun driver, cold-build or measurement work explicitly. Prefer controlled regressions over comparing untracked historical images.
+
+## Preservation rules
+
+- Keep fixes local to the validated contract. Maintain existing resource names, scene content, visible controls and the supported OpenGL/EnTT design unless a batch documents an intentional change. A correctness fix can change the old visual output where a fixture demonstrates the old behavior was wrong.
+- Treat texture formats, transform conventions, draw/read targets, sample counts, shader interfaces and supported platforms as shared contracts. Do not update one side without the counterpart check. Use conservative intermediate behavior when a later quality fix is still pending.
+- Raise an alternative architecture only when a documented invariant cannot be preserved by extending the existing code. Same-image framebuffer feedback, invalid history and mandatory-asset states must have explicit policies. [OpenGL framebuffer feedback rules](https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf#page=347)

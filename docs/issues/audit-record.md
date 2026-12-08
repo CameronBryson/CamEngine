@@ -68,3 +68,7 @@ The initial inventory accounts for **196 tracked inputs**. The [path-by-path tec
 - Cases requiring frame captures include actual first/reset temporal output, SSR near-plane and edge rays, AO silhouettes, off-camera and mirrored shadow casters, spotlights, overlapping Glass instances, resize/minimize/high DPI, and the radiance impact after enabling float intermediates. Each has a fixture or acceptance method on its issue.
 - Renderer timings, CPU submission cost, GPU allocation/residency, and improvements proposed for them remain unmeasured. The workload figures are nominal source counts or storage calculations.
 - The engine was tested on one populated Windows/MSVC profile and one NVIDIA driver. Strict-driver behavior, fresh Conan installs, cross-platform support and complete per-member GLSL reflection remain open.
+
+## Remediation planning
+
+The December 7 plan revalidated this evidence against the committed source baseline and assigned each active issue to an implementation batch. Use the [current tracker](tracker.md), [revalidation record](decisions.md#baseline-revalidation) and [batch roadmap](roadmap.md) to resume work. The original observations above retain their December 5 scope.
