@@ -109,7 +109,7 @@ Texture::Texture(const int width, const int height, const Format format)
 }
 
 // Load a 2D texture from a file
-Texture::Texture(std::string_view filePath)
+Texture::Texture(std::string_view filePath, bool srgb)
 	: mTextureID(0), mWidth(0), mHeight(0), mType(Type::TEXTURE_2D)
 {
 	// Generate and bind the texture
@@ -149,13 +149,15 @@ Texture::Texture(std::string_view filePath)
 	else if (nrChannels == 3)
 	{
 		format = GL_RGB;
-		internalFormat = GL_SRGB; // Assume diffuse textures are sRGB
+		// Normals and metal-roughness are data. Decoding them as sRGB
+		// flattens roughness to a mirror and skews the leaf normals.
+		internalFormat = srgb ? GL_SRGB : GL_RGB8;
 		mFormat = Format::RGB;
 	}
 	else if (nrChannels == 4)
 	{
 		format = GL_RGBA;
-		internalFormat = GL_SRGB_ALPHA; // Assume diffuse textures are sRGB
+		internalFormat = srgb ? GL_SRGB_ALPHA : GL_RGBA8;
 		mFormat = Format::RGBA;
 	}
 	else

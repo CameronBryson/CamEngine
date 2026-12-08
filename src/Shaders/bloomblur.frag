@@ -28,13 +28,12 @@ void main()
     // Stronger blur for brighter pixels - physically based light scattering
     float blurRadius = clamp(10.0 * centerBrightness * scatteringCoefficient, 0.5, 20.0);
     
-    // Dynamic sampling with minimum to ensure we always have some samples
-    int samples = max(3, min(kernelSize, int(blurRadius * 2.0) + 1));
-    
-    // Pre-calculate weights to reduce dependency chain
-    float weights[41]; // Maximum possible kernel size (2*20+1)
+    // samples stays within maxKernel so i + samples fits in 2 * maxKernel + 1.
+    const int maxKernel = 31;
+    int samples = max(3, min(min(kernelSize, maxKernel), int(blurRadius * 2.0) + 1));
+    float weights[2 * maxKernel + 1];
     for(int i = -samples; i <= samples; i++) {
-        weights[i + 20] = gaussian(float(i), blurRadius);
+        weights[i + samples] = gaussian(float(i), blurRadius);
     }
     
     // Perform physically-based blur with texture prefetch
@@ -49,25 +48,25 @@ void main()
             
             // Process each sample after prefetching
             if(i <= samples) {
-                float w1 = weights[i + 20];
+                float w1 = weights[i + samples];
                 result += color1 * w1;
                 totalWeight += w1;
             }
             
             if(i+1 <= samples) {
-                float w2 = weights[i+1 + 20];
+                float w2 = weights[i+1 + samples];
                 result += color2 * w2;
                 totalWeight += w2;
             }
             
             if(i+2 <= samples) {
-                float w3 = weights[i+2 + 20];
+                float w3 = weights[i+2 + samples];
                 result += color3 * w3;
                 totalWeight += w3;
             }
             
             if(i+3 <= samples) {
-                float w4 = weights[i+3 + 20];
+                float w4 = weights[i+3 + samples];
                 result += color4 * w4;
                 totalWeight += w4;
             }
@@ -84,25 +83,25 @@ void main()
             
             // Process each sample after prefetching
             if(i <= samples) {
-                float w1 = weights[i + 20];
+                float w1 = weights[i + samples];
                 result += color1 * w1;
                 totalWeight += w1;
             }
             
             if(i+1 <= samples) {
-                float w2 = weights[i+1 + 20];
+                float w2 = weights[i+1 + samples];
                 result += color2 * w2;
                 totalWeight += w2;
             }
             
             if(i+2 <= samples) {
-                float w3 = weights[i+2 + 20];
+                float w3 = weights[i+2 + samples];
                 result += color3 * w3;
                 totalWeight += w3;
             }
             
             if(i+3 <= samples) {
-                float w4 = weights[i+3 + 20];
+                float w4 = weights[i+3 + samples];
                 result += color4 * w4;
                 totalWeight += w4;
             }

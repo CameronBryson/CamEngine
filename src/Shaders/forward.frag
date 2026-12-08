@@ -4,13 +4,11 @@ layout (location = 0) out vec4 FragColor;
 in vec2 TexCoord;
 in vec3 FragPos;
 in mat3 TBN;
-in vec4 ClipPos;
-in vec4 PrevClipPos;
 
 const float PI = 3.14159265359;
-const int MAX_POINT_LIGHTS = 10;
-const int MAX_SPOT_LIGHTS = 10;
-const int MAX_DIRECTIONAL_LIGHTS = 10;
+const int MAX_POINT_LIGHTS = 1;
+const int MAX_SPOT_LIGHTS = 1;
+const int MAX_DIRECTIONAL_LIGHTS = 1;
 
 layout(std140, binding = 0) uniform CameraBlock {
     vec4 cameraPos;              
@@ -60,33 +58,34 @@ layout(std140, binding = 1) uniform LightBlock {
     DirectionalLightData directionalLights[MAX_DIRECTIONAL_LIGHTS];
 };
 
-// PBR Material properties
+// Samplers stay out of the material struct so flags cannot overwrite texture units.
+layout(location = 0, binding = 0) uniform sampler2D albedoMap;
+layout(location = 1, binding = 1) uniform sampler2D normalMap;
+layout(location = 2, binding = 2) uniform sampler2D metallicMap;
+layout(location = 3, binding = 3) uniform sampler2D roughnessMap;
+layout(location = 4, binding = 4) uniform sampler2D AOMap;
+layout(location = 5, binding = 5) uniform sampler2D emissiveMap;
+layout(location = 6, binding = 6) uniform sampler2D metalRoughMap;
+layout(location = 7, binding = 7) uniform sampler2D opacityMap;
+
 struct Material {
-    bool hasAlbedoMap;
-    bool hasNormalMap;
-    bool hasMetallicMap;
-    bool hasRoughnessMap;
-    bool hasMetalRoughMap;
-    bool hasAOMap;
-    bool hasEmissiveMap;
-    bool hasOpacityMap;
-
-    sampler2D albedoMap;
-    sampler2D normalMap;
-    sampler2D metallicMap;
-    sampler2D roughnessMap;
-    sampler2D metalRoughMap;
-    sampler2D AOMap;
-    sampler2D emissiveMap;
-    sampler2D opacityMap;
-
     vec4  albedo;
     float metallic;
     float roughness;
     float opacity;
     vec3  emissiveColor;
     float emissiveIntensity;
-    float reflectivity;
+    float alphaCutoff;
+    int hasAlbedoMap;
+    int hasNormalMap;
+    int hasMetallicMap;
+    int hasRoughnessMap;
+    int hasMetalRoughMap;
+    int hasAOMap;
+    int hasEmissiveMap;
+    int hasOpacityMap;
+    int alphaMask;
+    int twoSided;
 };
 
 uniform Material material;
@@ -108,6 +107,7 @@ uniform float farPlane;
 // Add SSAO texture and enable flag to match deferred shader
 uniform sampler2D ssaoTexture;
 uniform bool ssaoEnabled;
+uniform vec2 screenSize;
 
 // Function declarations
 float calculatePointShadow(vec3 FragPos, vec3 lightPos);
@@ -121,9 +121,9 @@ vec3 fresnelSchlickRoughness(float cosTheta, vec3 F0, float roughness);
 
 // Get normal from normal map or calculate from TBN
 vec3 getNormalFromMap() {
-    if(material.hasNormalMap) {
+    if(material.hasNormalMap != 0) {
         // Sample normal from texture
-        vec3 tangentNormal = texture(material.normalMap, TexCoord).rgb;
+        vec3 tangentNormal = texture(normalMap, TexCoord).rgb;
         tangentNormal = tangentNormal * 2.0 - 1.0;
         
         vec3 worldNormal = TBN * tangentNormal;
@@ -181,7 +181,7 @@ vec3 computeDirectLighting(vec3 FragPos, vec3 N, vec3 V, vec3 F0, vec3 albedo, f
         float dist = length(L);
         L = normalize(L);
         float theta = dot(L, normalize(-sl.direction.xyz));
-        float epsilon = sl.cutoffs.x - sl.cutoffs.y;
+        float epsilon = max(sl.cutoffs.x - sl.cutoffs.y, 1e-4);
         float intensity = clamp((theta - sl.cutoffs.y) / epsilon, 0.0, 1.0);
         float NdotL = max(dot(N, L), 0.0);
         if(NdotL > 0.0 && intensity > 0.0)
@@ -245,74 +245,71 @@ vec3 computeIBL(vec3 N, vec3 V, vec3 R, vec3 F0, vec3 albedo, float metallic, fl
     
     vec3 kS = F;
     vec3 kD = (vec3(1.0) - kS) * (1.0 - metallic);
-    
-    // Get SSAO value and combine with material AO - UPDATED to match deferred.frag
-    float ssaoValue = ssaoEnabled ? texture(ssaoTexture, TexCoord).r : 1.0;
-    // Use min instead of averaging - this matches deferred shader
-    float finalAO = min(ao, ssaoValue);
-    
-    // Diffuse IBL
+
     vec3 irradiance = texture(irradianceMap, N).rgb;
     vec3 diffuse = irradiance * albedo;
-    
-    // Specular IBL
+
     const float MAX_REFLECTION_LOD = 4.0;
     vec3 prefilteredColor = textureLod(prefilterMap, R, roughness * MAX_REFLECTION_LOD).rgb;
     vec2 brdf = texture(brdfLUT, vec2(NdotV, roughness)).rg;
     vec3 specular = prefilteredColor * (F * brdf.x + brdf.y);
-    
-    // Apply AO to both diffuse and specular IBL
-    vec3 ambient = (kD * diffuse + specular) * finalAO;
-    return ambient * 0.7; // Keep the 0.7 multiplier as it's in deferred.frag
+
+    return (kD * diffuse + specular) * ao;
 }
 
 void main() {
     // Sample material properties
-    vec4 albedoSample = material.hasAlbedoMap ? texture(material.albedoMap, TexCoord) : material.albedo;
+    vec4 albedoSample = material.hasAlbedoMap != 0 ? texture(albedoMap, TexCoord) : material.albedo;
     vec3 albedo = albedoSample.rgb;
     
     float alpha = material.opacity;
-    if (material.hasOpacityMap) {
-        alpha *= texture(material.opacityMap, TexCoord).r;
-    } else if (material.hasAlbedoMap) {
+    if (material.hasOpacityMap != 0) {
+        alpha *= texture(opacityMap, TexCoord).r;
+    } else if (material.hasAlbedoMap != 0) {
         alpha *= albedoSample.a;
     }
     
-    // Skip very transparent fragments
-    if (alpha < 0.01) {
+    // Skip very transparent fragments. Masked materials are drawn in the
+    // G-buffer; this cutoff only applies if one is ever sent through forward.
+    if (alpha < 0.01 || (material.alphaMask != 0 && alpha < material.alphaCutoff)) {
         discard;
     }
     
     // Sample metallic, roughness, normal, and AO
     float metallic = material.metallic;
-    if (material.hasMetalRoughMap) {
-        metallic = texture(material.metalRoughMap, TexCoord).b;
-    } else if (material.hasMetallicMap) {
-        metallic = texture(material.metallicMap, TexCoord).r;
+    if (material.hasMetalRoughMap != 0) {
+        metallic = texture(metalRoughMap, TexCoord).b;
+    } else if (material.hasMetallicMap != 0) {
+        metallic = texture(metallicMap, TexCoord).r;
     }
     
     float roughness = material.roughness;
-    if (material.hasMetalRoughMap) {
-        roughness = texture(material.metalRoughMap, TexCoord).g;
-    } else if (material.hasRoughnessMap) {
-        roughness = texture(material.roughnessMap, TexCoord).r;
+    if (material.hasMetalRoughMap != 0) {
+        roughness = texture(metalRoughMap, TexCoord).g;
+    } else if (material.hasRoughnessMap != 0) {
+        roughness = texture(roughnessMap, TexCoord).r;
     }
     roughness = clamp(roughness, 0.05, 1.0);
     
-    float ao = material.hasAOMap ? texture(material.AOMap, TexCoord).r : 1.0;
-    
-    // Get SSAO value early - NEW addition to match deferred.frag
-    float ssaoValue = ssaoEnabled ? texture(ssaoTexture, TexCoord).r : 1.0;
-    // Combine material AO with SSAO using min instead of average
-    ao = min(ao, ssaoValue);
+    float ao = material.hasAOMap != 0 ? texture(AOMap, TexCoord).r : 1.0;
+    if (ssaoEnabled)
+    {
+        // SSAO is half-resolution, so textureSize is not the window. Scale the
+        // gl_FragCoord / textureSize lookup back into the screen UV.
+        vec2 ssaoTexels = vec2(textureSize(ssaoTexture, 0));
+        vec2 ssaoUV = (gl_FragCoord.xy / ssaoTexels) * (ssaoTexels / screenSize);
+        ao = min(ao, texture(ssaoTexture, ssaoUV).r);
+    }
     
     vec3 emissive = material.emissiveColor * material.emissiveIntensity;
-    if (material.hasEmissiveMap) {
-        emissive *= texture(material.emissiveMap, TexCoord).rgb;
+    if (material.hasEmissiveMap != 0) {
+        emissive *= texture(emissiveMap, TexCoord).rgb;
     }
     
     // Get normal and calculate view vector and reflection vector
     vec3 N = getNormalFromMap();
+    if (material.twoSided != 0 && !gl_FrontFacing)
+        N = -N;
     vec3 V = normalize(cameraPos.xyz - FragPos);
     vec3 R = reflect(-V, N);
     
@@ -335,28 +332,27 @@ void main() {
 
 float calculatePointShadow(vec3 FragPos, vec3 lightPos)
 {
-    // Calculate vector from fragment to light
     vec3 fragToLight = FragPos - lightPos;
-    float currentDepth = length(fragToLight) / farPlane;
-    float bias = 0.05 * currentDepth;
+    const float offset = 0.1;
+    const vec3 taps[7] = vec3[](
+        vec3(0.0),
+        vec3( offset, 0.0, 0.0),
+        vec3(-offset, 0.0, 0.0),
+        vec3(0.0,  offset, 0.0),
+        vec3(0.0, -offset, 0.0),
+        vec3(0.0, 0.0,  offset),
+        vec3(0.0, 0.0, -offset)
+    );
+
     float shadow = 0.0;
-    float samples = 4.0;
-    float offset = 0.1;
-    
-    // Perform a 3D PCF (hardware PCF on shadows)
-    for(float x = -offset; x < offset; x += offset / (samples * 0.5))
+    for (int i = 0; i < 7; ++i)
     {
-        for(float y = -offset; y < offset; y += offset / (samples * 0.5))
-        {
-            for(float z = -offset; z < offset; z += offset / (samples * 0.5))
-            {
-                vec3 sampleVec = fragToLight + vec3(x, y, z);
-                shadow += texture(pointShadowMap, vec4(normalize(sampleVec), currentDepth - bias));
-            }
-        }
+        vec3 sampleVec = fragToLight + taps[i];
+        float sampleDepth = length(sampleVec) / farPlane;
+        float bias = 0.05 * sampleDepth;
+        shadow += texture(pointShadowMap, vec4(normalize(sampleVec), sampleDepth - bias));
     }
-    shadow /= (samples * samples * samples);
-    return shadow;
+    return shadow / 7.0;
 }
 
 float calculateShadow(vec3 worldPos, vec3 normal, vec3 lightDir, mat4 lightSpaceMatrix, sampler2DShadow shadowMap)

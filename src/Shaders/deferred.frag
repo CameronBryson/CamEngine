@@ -150,7 +150,7 @@ vec3 computeDirectLighting(vec3 FragPos, vec3 N, vec3 V, vec3 F0, vec3 albedo, f
         float dist = length(L);
         L = normalize(L);
         float theta = dot(L, normalize(-sl.direction.xyz));
-        float epsilon = sl.cutoffs.x - sl.cutoffs.y;
+        float epsilon = max(sl.cutoffs.x - sl.cutoffs.y, 1e-4);
         float intensity = clamp((theta - sl.cutoffs.y) / epsilon, 0.0, 1.0);
         float NdotL = max(dot(N, L), 0.0);
         if(NdotL > 0.0 && intensity > 0.0)
@@ -214,25 +214,16 @@ vec3 computeIBL(vec3 N, vec3 V, vec3 R, vec3 F0, vec3 albedo, float metallic, fl
     
     vec3 kS = F;
     vec3 kD = (vec3(1.0) - kS) * (1.0 - metallic);
-    
-    // Get SSAO value and combine with material AO
-    float ssaoValue = ssaoEnabled ? texture(ssaoTexture, TexCoord).r : 1.0;
-    float finalAO = (ao + ssaoValue)/2; //Not sure if this is good
-    
-    // Diffuse IBL
+
     vec3 irradiance = texture(irradianceMap, N).rgb;
     vec3 diffuse = irradiance * albedo;
-    
-    // Specular IBL
+
     const float MAX_REFLECTION_LOD = 4.0;
     vec3 prefilteredColor = textureLod(prefilterMap, R, roughness * MAX_REFLECTION_LOD).rgb;
     vec2 brdf = texture(brdfLUT, vec2(NdotV, roughness)).rg;
     vec3 specular = prefilteredColor * (F * brdf.x + brdf.y);
-    
-    // Apply combined AO to both diffuse and specular IBL
-    vec3 ambient = (kD * diffuse + specular) * finalAO;
-    return ambient * 0.7;
-    return ambient; 
+
+    return (kD * diffuse + specular) * ao;
 }
 
 
@@ -296,28 +287,27 @@ void main()
 
 float calculatePointShadow(vec3 FragPos, vec3 lightPos)
 {
-    // Calculate vector from fragment to light
     vec3 fragToLight = FragPos - lightPos;
-    float currentDepth = length(fragToLight) / farPlane;
-    float bias = 0.05 * currentDepth;
+    const float offset = 0.1;
+    const vec3 taps[7] = vec3[](
+        vec3(0.0),
+        vec3( offset, 0.0, 0.0),
+        vec3(-offset, 0.0, 0.0),
+        vec3(0.0,  offset, 0.0),
+        vec3(0.0, -offset, 0.0),
+        vec3(0.0, 0.0,  offset),
+        vec3(0.0, 0.0, -offset)
+    );
+
     float shadow = 0.0;
-    float samples = 4.0;
-    float offset = 0.1;
-    
-    // Perform a 3D PCF (hardware PCF on shadows)
-    for(float x = -offset; x < offset; x += offset / (samples * 0.5))
+    for (int i = 0; i < 7; ++i)
     {
-        for(float y = -offset; y < offset; y += offset / (samples * 0.5))
-        {
-            for(float z = -offset; z < offset; z += offset / (samples * 0.5))
-            {
-                vec3 sampleVec = fragToLight + vec3(x, y, z);
-                shadow += texture(pointShadowMap, vec4(normalize(sampleVec), currentDepth - bias));
-            }
-        }
+        vec3 sampleVec = fragToLight + taps[i];
+        float sampleDepth = length(sampleVec) / farPlane;
+        float bias = 0.05 * sampleDepth;
+        shadow += texture(pointShadowMap, vec4(normalize(sampleVec), sampleDepth - bias));
     }
-    shadow /= (samples * samples * samples);
-    return shadow;
+    return shadow / 7.0;
 }
 
 float calculateShadow(vec3 worldPos, vec3 normal, vec3 lightDir, mat4 lightSpaceMatrix, sampler2DShadow shadowMap)

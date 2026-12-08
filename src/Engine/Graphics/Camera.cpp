@@ -84,11 +84,11 @@ void Camera::updateCamera()
 }
 
 
-void Camera::storePreviousMatrices()
+void Camera::storePreviousMatrices(const glm::mat4& view, const glm::mat4& projection, const glm::mat4& viewProjection)
 {
-	mPreviousProjectionMatrix = mProjectionMatrix;
-	mPreviousViewMatrix = mViewMatrix;
-	mPreviousViewProjectionMatrix = mViewProjectionMatrix;
+	mPreviousViewMatrix = view;
+	mPreviousProjectionMatrix = projection;
+	mPreviousViewProjectionMatrix = viewProjection;
 }
 
 std::array<glm::vec4, 6> Camera::getFrustumPlanes() const

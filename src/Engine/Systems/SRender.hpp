@@ -14,6 +14,7 @@ struct RenderItem
 {
 	std::shared_ptr<Mesh> mesh;
 	glm::mat4 transform;
+	glm::mat4 previousTransform;
 	float distance;
 };
 struct SceneBounds
@@ -51,7 +52,7 @@ private:
 	void buildRenderLists();
 	void shadowPass(const LightData& lightData) const;
 	void geometryPass() const;
-	void ssaoPass() const;
+	void ssaoPass();
 	void lightingPass();
 	void forwardPass();
 	void postProcessPass(float dt);
@@ -153,8 +154,8 @@ private:
 	// SSAO settings
 	static constexpr int SSAO_KERNEL_SIZE = 16;
 	static constexpr int SSAO_NOISE_SIZE = 4;
-	float mSSAORadius = 0.1f;
-	float mSSAOBias = 0.125f;
+	float mSSAORadius = 0.5f;
+	float mSSAOBias = 0.025f;
 	float mSSAOPower = 0.8f;
 	float mSSAOMinDistance = 0.01f;
 	float mSSAOMaxDistance = 0.5f;

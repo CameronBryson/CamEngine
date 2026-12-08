@@ -22,6 +22,7 @@
 #include "glm/ext/matrix_transform.hpp"
 #include "glm/gtx/euler_angles.hpp"
 #include "glm/gtx/matrix_decompose.hpp"
+#include <glm/gtc/matrix_inverse.hpp>
 #include <GameSettings.hpp>
 #include <TextureSlots.hpp>
 #include "UniformStructs.hpp"
@@ -51,6 +52,7 @@ void SRender::lateInit()
 
 void SRender::render(float dt)
 {
+	farPlane = std::max(mSceneBounds.radius, nearPlane + 1.0f);
 	buildRenderLists();
 	LightData lightData;
 	buildLightData(lightData);
@@ -181,12 +183,12 @@ void SRender::initFramebuffers()
 	if (!mPointShadwMapBuffer->isComplete())
 		throw std::runtime_error("Point shadow map framebuffer setup failed!");
 
-	// G-Buffer FBO
+	// G-Buffer FBO. Velocity must be signed, and emissive can exceed 1.
 	std::vector<FrameBufferAttachmentSpecification> gBufferAttachments = {
 		{ FrameBufferAttachmentType::Color,  FrameBufferTextureFormat::RGBA8 },
-		{ FrameBufferAttachmentType::Color,  FrameBufferTextureFormat::RGBA8 },
-		{ FrameBufferAttachmentType::Color,  FrameBufferTextureFormat::RGBA8 },
-		{ FrameBufferAttachmentType::Color,  FrameBufferTextureFormat::RGBA8 },
+		{ FrameBufferAttachmentType::Color,  FrameBufferTextureFormat::RGBA16F },
+		{ FrameBufferAttachmentType::Color,  FrameBufferTextureFormat::RGBA16F },
+		{ FrameBufferAttachmentType::Color,  FrameBufferTextureFormat::RGBA16F },
 		{ FrameBufferAttachmentType::Depth,  FrameBufferTextureFormat::Depth32F }
 	};
 	mGBuffer = std::make_shared<FrameBuffer>(settings::window_width, settings::window_height, gBufferAttachments);
@@ -207,50 +209,53 @@ void SRender::initFramebuffers()
 	if (!mHDRFrameBuffer->isComplete())
 		throw std::runtime_error("HDR framebuffer setup failed!");
 
-	// Ping-pong FBOs for bloom blur
-	auto colorAttachment =
+	auto ldrColorAttachment =
 		std::vector<FrameBufferAttachmentSpecification>{
 			{ FrameBufferAttachmentType::Color, FrameBufferTextureFormat::RGBA8 }
 	};
-	mBloomFrameBuffer = std::make_shared<FrameBuffer>(settings::window_width / 2, settings::window_height / 2, colorAttachment);
+	auto bloomAttachment =
+		std::vector<FrameBufferAttachmentSpecification>{
+			{ FrameBufferAttachmentType::Color, FrameBufferTextureFormat::RGBA16F }
+	};
+	mBloomFrameBuffer = std::make_shared<FrameBuffer>(settings::window_width / 2, settings::window_height / 2, bloomAttachment);
 	for (auto& i : mPingPongFBO)
 	{
-		i = std::make_shared<FrameBuffer>(settings::window_width / 2, settings::window_height / 2, colorAttachment);
+		i = std::make_shared<FrameBuffer>(settings::window_width / 2, settings::window_height / 2, bloomAttachment);
 		if (!i->isComplete())
 			throw std::runtime_error("Ping-pong framebuffer setup failed!");
 	}
 	mSSAOBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width / 2,
 		settings::window_height / 2,
-		colorAttachment
+		ldrColorAttachment
 	);
 
 	// SSAO Blur buffer
 	mSSAOBlurBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width / 2,
 		settings::window_height / 2,
-		colorAttachment
+		ldrColorAttachment
 	);
 
 	mFXAAFrameBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width,
 		settings::window_height,
-		colorAttachment
+		ldrColorAttachment
 	);
 	mTAACurrentFrameBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width,
 		settings::window_height,
-		colorAttachment
+		ldrColorAttachment
 	);
 	mTAAPreviousFrameBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width,
 		settings::window_height,
-		colorAttachment
+		ldrColorAttachment
 	);
 	mSSRBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width,
 		settings::window_height,
-		colorAttachment
+		ldrColorAttachment
 	);
 
 }
@@ -307,6 +312,7 @@ void SRender::calculateSceneBounds()
 	mSceneBounds.min -= glm::vec3(padding);
 	mSceneBounds.max += glm::vec3(padding);
 	mSceneBounds.radius *= 1.1f;
+	farPlane = std::max(mSceneBounds.radius, nearPlane + 1.0f);
 }
 
 
@@ -480,39 +486,30 @@ void SRender::buildSpotLights(LightData& lightData) const
 
 void SRender::updateCameraUniforms() const
 {
-
+	Camera& camera = mScene->mCurrentCamera;
 	CameraData cameraData;
-	cameraData.cameraPos = glm::vec4(mScene->mCurrentCamera.mPosition, 0.0f);
-	cameraData.view = mScene->mCurrentCamera.getViewMatrix();
+	cameraData.cameraPos = glm::vec4(camera.mPosition, 0.0f);
+	cameraData.view = camera.getViewMatrix();
 
-	cameraData.projection = mScene->mCurrentCamera.getProjectionMatrix();
+	glm::mat4 projection = camera.getProjectionMatrix();
 	if (mTAAEnabled)
 	{
-		cameraData.projection[2][0] += mCurrentJitter.x;
-		cameraData.projection[2][1] += mCurrentJitter.y;
+		projection[2][0] += mCurrentJitter.x;
+		projection[2][1] += mCurrentJitter.y;
 	}
-	cameraData.viewProjection = mScene->mCurrentCamera.getViewProjectionMatrix();
-	if (mTAAEnabled)
-	{
-		cameraData.viewProjection[2][0] += mCurrentJitter.x;
-		cameraData.viewProjection[2][1] += mCurrentJitter.y;
-	}
-	// Set camera position for shaders
+	cameraData.projection = projection;
+	cameraData.viewProjection = projection * cameraData.view;
+	cameraData.inverseView = camera.getInverseViewMatrix();
+	cameraData.inverseProjection = glm::inverse(projection);
+	cameraData.inverseViewProjection = glm::inverse(cameraData.viewProjection);
 
-	cameraData.inverseView = mScene->mCurrentCamera.getInverseViewMatrix();
-	cameraData.inverseProjection = mScene->mCurrentCamera.getInverseProjectionMatrix();
-	cameraData.inverseViewProjection = mScene->mCurrentCamera.getInverseViewProjectionMatrix();
+	cameraData.previousView = camera.getPreviousViewMatrix();
+	cameraData.previousProjection = camera.getPreviousProjectionMatrix();
+	cameraData.previousViewProjection = camera.getPreviousViewProjectionMatrix();
 
-	// Previous matrices for reprojection
-	cameraData.previousView = mScene->mCurrentCamera.getPreviousViewMatrix();
-	cameraData.previousProjection = mScene->mCurrentCamera.getPreviousProjectionMatrix();
-	cameraData.previousViewProjection = mScene->mCurrentCamera.getPreviousViewProjectionMatrix();
-
-	// Upload data to the uniform buffer
 	mCameraUBO->setData(&cameraData, sizeof(CameraData));
 
-	// Store the current matrices for next frame
-	mScene->mCurrentCamera.storePreviousMatrices();
+	camera.storePreviousMatrices(cameraData.view, cameraData.projection, cameraData.viewProjection);
 }
 
 void SRender::buildRenderLists()
@@ -545,6 +542,7 @@ void SRender::buildRenderLists()
 
 			// Calculate world transform
 			glm::mat4 finalTransform = transformComp.modelMatrix * meshInstance.localTransform;
+			glm::mat4 previousTransform = transformComp.previousModelMatrix * meshInstance.localTransform;
 
 			// Extract scale without decomposing full matrix
 			glm::vec3 scale(
@@ -573,32 +571,15 @@ void SRender::buildRenderLists()
 			bool isTransparent = false;
 
 			// More robust transparency detection
-			if (material)
+			if (material && material->getAlphaMode() == Material::AlphaMode::Blend)
 			{
-				// Check opacity value first
-				float opacity = material->getOpacity();
-
-				// Check if opacity texture exists - this always makes it transparent
-				auto opacityTexture = material->getOpacityTexture();
-
-				// Check if albedo texture has alpha channel
-				auto albedoTexture = material->getAlbedoTexture();
-
-				// Determine if transparent based on all criteria
-				if (opacity < 0.999f || opacityTexture != nullptr)
-				{
-					isTransparent = true;
-					transparentMeshes++;
-				}
-				// Check if material has albedo texture with alpha channel
-				else if (albedoTexture && albedoTexture->hasAlpha())
-				{
-					isTransparent = true;
-					transparentMeshes++;
-				}
+				// Masked foliage stays opaque so the G-buffer can clip it. Blending
+				// those cards shows the texture's padding and softens the blades.
+				isTransparent = true;
+				transparentMeshes++;
 			}
 
-			RenderItem item{ meshInstance.mesh, finalTransform, distanceToCamera };
+			RenderItem item{ meshInstance.mesh, finalTransform, previousTransform, distanceToCamera };
 
 			if (isTransparent)
 				mTransparentRenderList.emplace_back(item);
@@ -680,16 +661,13 @@ void SRender::geometryPass() const
 
 }
 
-void SRender::ssaoPass() const
+void SRender::ssaoPass()
 {
 	if (!ssaoEnabled) return;
 
 	auto ssaoShader = GameManager::mGraphicsManager->getShader("SSAO");
 	ssaoShader->use();
 
-	// Set view and projection matrices
-
-	// Send kernel and settings
 	for (unsigned int i = 0; i < SSAO_KERNEL_SIZE; ++i)
 		ssaoShader->setVec3("samples[" + std::to_string(i) + "]", mSSAOKernel[i]);
 
@@ -702,7 +680,6 @@ void SRender::ssaoPass() const
 	ssaoShader->setFloat("minDistance", mSSAOMinDistance);
 	ssaoShader->setFloat("maxDistance", mSSAOMaxDistance);
 
-	// Bind G-Buffer textures using proper slots
 	mGBuffer->getColorAttachment(1).bind(SSAOSlots::NORMAL_METALLIC);
 	mGBuffer->getDepthAttachment().bind(SSAOSlots::DEPTH);
 	mSSAONoise->bind(SSAOSlots::NOISE);
@@ -711,42 +688,38 @@ void SRender::ssaoPass() const
 	ssaoShader->setInt("gNormalMetallic", SSAOSlots::NORMAL_METALLIC);
 	ssaoShader->setInt("texNoise", SSAOSlots::NOISE);
 
-	// Render SSAO texture
 	mSSAOBuffer->bind();
 	mSSAOBuffer->clear(GL_COLOR_BUFFER_BIT);
 	gl::drawQuad();
 	mSSAOBuffer->unbind();
 
-	// Unbind textures after use
 	mGBuffer->getColorAttachment(1).unbind(SSAOSlots::NORMAL_METALLIC);
-	mGBuffer->getDepthAttachment().unbind(SSAOSlots::DEPTH);
 	mSSAONoise->unbind(SSAOSlots::NOISE);
 
-	// Blur SSAO texture
 	auto blurShader = GameManager::mGraphicsManager->getShader("SSAOBlur");
 	blurShader->use();
-
-	mSSAOBlurBuffer->bind();
-	mSSAOBlurBuffer->clear(GL_COLOR_BUFFER_BIT);
-
-	// Bind textures for blur pass
-	mSSAOBuffer->getColorAttachment(0).bind(SSAOSlots::SSAO_RAW_RESULT);
-	mGBuffer->getColorAttachment(1).bind(SSAOSlots::NORMAL_METALLIC);
-	mGBuffer->getDepthAttachment().bind(SSAOSlots::DEPTH);
-
 	blurShader->setInt("ssaoInput", SSAOSlots::SSAO_RAW_RESULT);
-	blurShader->setInt("gNormalMetallic", SSAOSlots::NORMAL_METALLIC);
 	blurShader->setInt("gDepth", SSAOSlots::DEPTH);
 	blurShader->setFloat("blurRadius", mSSAOBlurRadius);
 	blurShader->setFloat("depthThreshold", mSSAOBlurDepthThreshold);
-	blurShader->setFloat("normalThreshold", mSSAOBlurNormalThreshold);
 
-	gl::drawQuad();
-	mSSAOBlurBuffer->unbind();
+	auto blurDirection = [&](bool horizontal, const std::shared_ptr<FrameBuffer>& source, const std::shared_ptr<FrameBuffer>& target)
+	{
+		blurShader->setBool("horizontal", horizontal);
+		source->getColorAttachment(0).bind(SSAOSlots::SSAO_RAW_RESULT);
+		target->bind();
+		target->clear(GL_COLOR_BUFFER_BIT);
+		gl::drawQuad();
+		target->unbind();
+		source->getColorAttachment(0).unbind(SSAOSlots::SSAO_RAW_RESULT);
+	};
 
-	// Unbind textures after blur pass
-	mSSAOBuffer->getColorAttachment(0).unbind(SSAOSlots::SSAO_RAW_RESULT);
-	mGBuffer->getColorAttachment(1).unbind(SSAOSlots::NORMAL_METALLIC);
+	// Horizontal into the blur buffer, vertical back into the raw buffer, then swap
+	// so mSSAOBlurBuffer holds the finished bilateral result for lighting.
+	blurDirection(true, mSSAOBuffer, mSSAOBlurBuffer);
+	blurDirection(false, mSSAOBlurBuffer, mSSAOBuffer);
+	std::swap(mSSAOBuffer, mSSAOBlurBuffer);
+
 	mGBuffer->getDepthAttachment().unbind(SSAOSlots::DEPTH);
 }
 
@@ -829,7 +802,9 @@ void SRender::lightingPass()
 	skyboxShader->setMat4("projection", mScene->mCurrentCamera.getProjectionMatrix());
 
 	auto skybox = GameManager::mGraphicsManager->getEnvironmentMap("default");
+	GL_CHECK(glDepthFunc(GL_LEQUAL));
 	skybox->drawSkybox(skyboxShader);
+	GL_CHECK(glDepthFunc(GL_LESS));
 
 	// 13. Unbind HDR framebuffer
 	mHDRFrameBuffer->unbind();
@@ -956,13 +931,6 @@ void SRender::bloomPass() const
 	mHDRFrameBuffer->getColorAttachment(0).bind(PostProcessSlots::HDR_INPUT_OUTPUT);
 	bloomExtractShader->setInt("hdrBuffer", PostProcessSlots::HDR_INPUT_OUTPUT);
 
-	// Bind G-Buffer textures for physically-based extraction
-	mGBuffer->getColorAttachment(1).bind(GBufferSlots::NORMAL_METALLIC);  // Normal + Metallic
-	bloomExtractShader->setInt("gNormalMetallic", GBufferSlots::NORMAL_METALLIC);
-
-	mGBuffer->getColorAttachment(2).bind(GBufferSlots::ROUGH_EMISSIVE);   // Roughness + Emissive
-	bloomExtractShader->setInt("gRoughEmissive", GBufferSlots::ROUGH_EMISSIVE);
-
 	// Set extraction parameters
 	bloomExtractShader->setFloat("threshold", bloomThreshold);
 	bloomExtractShader->setFloat("softThreshold", mBloomSoftThreshold);
@@ -971,8 +939,6 @@ void SRender::bloomPass() const
 
 	// Unbind textures before moving to blur stage
 	mHDRFrameBuffer->getColorAttachment(0).unbind(PostProcessSlots::HDR_INPUT_OUTPUT);
-	mGBuffer->getColorAttachment(1).unbind(GBufferSlots::NORMAL_METALLIC);
-	mGBuffer->getColorAttachment(2).unbind(GBufferSlots::ROUGH_EMISSIVE);
 	mBloomFrameBuffer->unbind();
 
 	// 2. Apply physically-based blur to the extracted bright areas
@@ -1027,7 +993,8 @@ void SRender::hdrPass() const
 
 	auto hdrShader = GameManager::mGraphicsManager->getShader("HDR");
 	hdrShader->use();
-	mHDRFrameBuffer->bind();
+	mFXAAFrameBuffer->bind();
+	mFXAAFrameBuffer->clear(GL_COLOR_BUFFER_BIT);
 
 
 	hdrShader->setFloat("exposure", mExposure);
@@ -1042,7 +1009,7 @@ void SRender::hdrPass() const
 
 
 
-	// HDR color
+	// HDR color is read; the tonemapped LDR image is written to the FXAA target.
 	mHDRFrameBuffer->getColorAttachment(0).bind(PostProcessSlots::HDR_INPUT_OUTPUT);
 	hdrShader->setInt("hdrBuffer", PostProcessSlots::HDR_INPUT_OUTPUT);
 
@@ -1053,8 +1020,8 @@ void SRender::hdrPass() const
 
 	gl::drawQuad();
 	mHDRFrameBuffer->getColorAttachment(0).unbind(PostProcessSlots::HDR_INPUT_OUTPUT);
-	mPingPongFBO[0]->getColorAttachment(0).unbind(PostProcessSlots::BLOOM_EXTRACT);
-	mHDRFrameBuffer->unbind();
+	mPingPongFBO[finalPingPongIndex]->getColorAttachment(0).unbind(PostProcessSlots::BLOOM_EXTRACT);
+	mFXAAFrameBuffer->unbind();
 
 }
 
@@ -1125,8 +1092,8 @@ void SRender::fxaaPass()
 	fxaaShader->use();
 
 
-	// Use HDR framebuffer as input (which now contains the tonemapped result)
-	mHDRFrameBuffer->getColorAttachment(0).bind(PostProcessSlots::HDR_INPUT_OUTPUT);
+	// Tonemapped LDR image. The default framebuffer stays the FXAA output.
+	mFXAAFrameBuffer->getColorAttachment(0).bind(PostProcessSlots::HDR_INPUT_OUTPUT);
 	fxaaShader->setInt("screenTexture", PostProcessSlots::HDR_INPUT_OUTPUT);
 	fxaaShader->setBool("fxaaEnabled", mFXAAEnabled);
 
@@ -1139,7 +1106,7 @@ void SRender::fxaaPass()
 
 	// Draw fullscreen quad to apply FXAA directly to the screen
 	gl::drawQuad();
-	mHDRFrameBuffer->getColorAttachment(0).unbind(PostProcessSlots::HDR_INPUT_OUTPUT);
+	mFXAAFrameBuffer->getColorAttachment(0).unbind(PostProcessSlots::HDR_INPUT_OUTPUT);
 }
 
 
@@ -1245,8 +1212,12 @@ void SRender::drawRenderList(const std::vector<RenderItem>& renderList, std::sha
 {
 	for (const auto& item : renderList)
 	{
-		glm::mat4 modelMatrix = item.transform;
-		item.mesh->draw(shader, modelMatrix, bindMaterial);
+		if (glGetUniformLocation(shader->getID(), "previousModel") != -1)
+		{
+			shader->use();
+			shader->setMat4("previousModel", item.previousTransform);
+		}
+		item.mesh->draw(shader, item.transform, bindMaterial);
 	}
 }
 
@@ -1587,21 +1558,20 @@ void SRender::generateSSAOKernel()
 {
 	mSSAOKernel.resize(SSAO_KERNEL_SIZE);
 
-	std::uniform_real_distribution<float> randomFloats(-1.0f, 1.0f);
+	std::uniform_real_distribution<float> randomFloats(0.0f, 1.0f);
 	std::default_random_engine generator;
 
 	for (unsigned int i = 0; i < SSAO_KERNEL_SIZE; ++i)
 	{
-		// Generate sample point in hemisphere
 		glm::vec3 sample;
 		do
 		{
 			sample = glm::vec3(
 				randomFloats(generator) * 2.0f - 1.0f,
 				randomFloats(generator) * 2.0f - 1.0f,
-				randomFloats(generator)  // Only positive z for hemisphere
+				randomFloats(generator)
 			);
-		} while (glm::length(sample) > 1.0f);  // Reject points outside unit sphere
+		} while (glm::dot(sample, sample) > 1.0f || glm::dot(sample, sample) < 1e-8f);
 
 		sample = glm::normalize(sample);
 
@@ -1694,7 +1664,8 @@ void SRender::forwardPass()
 
 
 
-	forwardShader->setBool("ssaoEnabled", ssaoEnabled); // Set once if SSAO state doesn't change per object
+	forwardShader->setBool("ssaoEnabled", ssaoEnabled);
+	forwardShader->setVec2("screenSize", glm::vec2(settings::window_width, settings::window_height));
 
 	bindSkyboxResources(forwardShader); // Binds IBL + Shadows, sets uniforms
 
@@ -1707,12 +1678,21 @@ void SRender::forwardPass()
 	// --- Render to HDR buffer ---
 	mHDRFrameBuffer->bind();
 
+	// The lighting pass disables the depth test for the full-screen quad and
+	// leaves it off. Blended draws still have to test against the opaque depth
+	// or cutout/glass fragments paint over walls.
+	GL_CHECK(glEnable(GL_DEPTH_TEST));
+	GL_CHECK(glDepthFunc(GL_LESS));
+	GL_CHECK(glDepthMask(GL_FALSE));
 	GL_CHECK(glEnable(GL_BLEND));
 	GL_CHECK(glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)); // Standard alpha blending
 
 	drawRenderList(mTransparentRenderList, forwardShader, true);
 
 	GL_CHECK(glDisable(GL_BLEND));
+	GL_CHECK(glDepthMask(GL_TRUE));
+	// Lighting leaves the depth test off for the fullscreen passes that follow.
+	GL_CHECK(glDisable(GL_DEPTH_TEST));
 
 	mHDRFrameBuffer->unbind();
 

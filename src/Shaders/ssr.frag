@@ -1,5 +1,4 @@
 #version 460 core
-precision highp float;
 //https://sugulee.wordpress.com/2021/01/16/performance-optimizations-for-screen-space-reflections-technique-part-1-linear-tracing-method/
 out vec4 FragColor;
 in vec2 TexCoord;
@@ -11,7 +10,7 @@ uniform sampler2D gSceneColor; // Scene color from G-buffer.  Color for each pix
 
 // SSR uniform variables for adjusting reflection properties
 uniform float uReflectionIntensity = 1.0;     // Overall reflection intensity multiplier
-uniform float uRayThickness = 0.1;            // Maximum thickness for ray intersection (replaces MAX_THICKNESS)
+uniform float uRayThickness = 0.1;            // View-space thickness slab for ray intersection
 uniform int uMaxRaySteps = 100;               // Maximum number of ray steps
 uniform float uMinReflectivity = 0.1;         // Minimum reflectivity threshold
 uniform float uReflectionFalloffDistance = 1000.0; // Controls how far reflections can go in view space
@@ -33,6 +32,22 @@ layout(std140, binding = 0) uniform CameraBlock {
 bool isRayOnScreen(vec2 ray)
 {
     return ray.x >= 0.0 && ray.x <= 1.0 && ray.y >= 0.0 && ray.y <= 1.0;
+}
+
+vec3 reconstructViewPosition(vec2 uv, float depth)
+{
+    vec4 clip = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+    vec4 viewPos = inverseProjection * clip;
+    return viewPos.xyz / viewPos.w;
+}
+
+// Ray is behind the surface when its view z is more negative. uRayThickness is that slab.
+bool intersectsViewSlab(vec3 rayTS, float sceneDepth)
+{
+    vec3 rayView = reconstructViewPosition(rayTS.xy, rayTS.z);
+    vec3 sceneView = reconstructViewPosition(rayTS.xy, sceneDepth);
+    float thickness = sceneView.z - rayView.z;
+    return thickness >= 0.0 && thickness < uRayThickness;
 }
 
 // Find intersection using batch sampling approach
@@ -75,18 +90,11 @@ int FindIntersection_Linear(vec3 rayStartPos, vec3 rayDir, float maxDistance, ou
         float depth1 = texture(gDepth, pos1.xy).r;
         float depth0 = texture(gDepth, pos0.xy).r;
         
-        // Test intersections with conditional assignments, using uniform ray thickness
-        float thickness3 = pos3.z - depth3;
-        hitIndex = (thickness3 >= 0.0 && thickness3 < uRayThickness) ? (i + 3) : hitIndex;
-        
-        float thickness2 = pos2.z - depth2;
-        hitIndex = (thickness2 >= 0.0 && thickness2 < uRayThickness) ? (i + 2) : hitIndex;
-        
-        float thickness1 = pos1.z - depth1;
-        hitIndex = (thickness1 >= 0.0 && thickness1 < uRayThickness) ? (i + 1) : hitIndex;
-        
-        float thickness0 = pos0.z - depth0;
-        hitIndex = (thickness0 >= 0.0 && thickness0 < uRayThickness) ? (i + 0) : hitIndex;
+        // Compare a view-space slab, not window-space z.
+        hitIndex = intersectsViewSlab(pos3, depth3) ? (i + 3) : hitIndex;
+        hitIndex = intersectsViewSlab(pos2, depth2) ? (i + 2) : hitIndex;
+        hitIndex = intersectsViewSlab(pos1, depth1) ? (i + 1) : hitIndex;
+        hitIndex = intersectsViewSlab(pos0, depth0) ? (i + 0) : hitIndex;
         
         // Break early if intersection found
         if(hitIndex != -1) 
@@ -120,7 +128,7 @@ void main()
 
     // Compute positions in various spaces
     vec4 fragPosInCS = vec4(TexCoord * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-    vec4 fragPosInVS = inverse(projection) * fragPosInCS;
+    vec4 fragPosInVS = inverseProjection * fragPosInCS;
     fragPosInVS /= fragPosInVS.w;
 
     // Calculate reflection vector in view space

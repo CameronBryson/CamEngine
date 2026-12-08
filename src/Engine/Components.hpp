@@ -72,11 +72,13 @@ struct CText
 
 struct CTransform
 {
-	CTransform(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale) : position(position), rotation(rotation), scale(scale), modelMatrix(1.0f), dirty(true) {}
+	CTransform(const glm::vec3& position, const glm::quat& rotation, const glm::vec3& scale) : position(position), rotation(rotation), scale(scale), modelMatrix(1.0f), previousModelMatrix(1.0f), hasPreviousModel(false), dirty(true) {}
 	glm::vec3 position;
 	glm::quat rotation;
 	glm::vec3 scale;
 	glm::mat4 modelMatrix;
+	glm::mat4 previousModelMatrix;
+	bool hasPreviousModel;
 	bool dirty;
 };
 struct CParent

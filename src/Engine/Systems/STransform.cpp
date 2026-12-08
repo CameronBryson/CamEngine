@@ -29,6 +29,8 @@ void STransform::updateTransform(const entt::entity entity, entt::registry& regi
 {
 	auto& transform = registry.get<CTransform>(entity);
 
+	transform.previousModelMatrix = transform.modelMatrix;
+
 	glm::mat4 localMatrix = computeLocalMatrix(transform);
 
 
@@ -41,6 +43,12 @@ void STransform::updateTransform(const entt::entity entity, entt::registry& regi
 	else
 	{
 		transform.modelMatrix = localMatrix;
+	}
+
+	if (!transform.hasPreviousModel)
+	{
+		transform.previousModelMatrix = transform.modelMatrix;
+		transform.hasPreviousModel = true;
 	}
 
 	if (registry.any_of<CChildren>(entity))

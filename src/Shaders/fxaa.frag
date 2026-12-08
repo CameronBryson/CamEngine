@@ -16,7 +16,7 @@ uniform float SUBPIXEL_QUALITY;
 float rgb2luma(vec3 rgb) {
     // Convert RGB to luma (perceived brightness)
     // Using Rec. 709 coefficients for accurate brightness perception
-    return dot(rgb, vec3(0.299, 0.587, 0.114));
+    return dot(rgb, vec3(0.2126, 0.7152, 0.0722));
 }
 
 void main() {
@@ -184,24 +184,24 @@ void main() {
     // Fix for white artifact - ensure consistency of edge direction and luminance changes
     bool correctVariation = ((isDirection1 ? lumaEnd1 : lumaEnd2) < 0.0) != isLumaCenterSmaller;
     
-    // ADJUSTED: Strengthen the effect by increasing the offset
-    float finalOffset = correctVariation ? distance * 1.5 : 0.0; // Multiplied by 1.5 to strengthen
-    
-    // Anti-alias subpixel precision
+    // distance is already a UV offset along the edge. Apply it once; do not scale by inverseScreenSize.
+    float edgeOffset = correctVariation ? distance * 1.5 : 0.0;
+
+    // Anti-alias subpixel precision. This term is in pixels, so convert it to UV once.
     float lumaAverage = (1.0/12.0) * (2.0 * (lumaUpDown + lumaLeftRight) + lumaLeftCorners + lumaRightCorners);
     float subPixelOffset1 = clamp((lumaCenter - lumaAverage) / lumaRange, -0.5, 0.5);
     float subPixelOffset2 = (-2.0 * subPixelOffset1 + 3.0) * subPixelOffset1 * subPixelOffset1;
-    
-    // ADJUSTED: Increased subpixel quality multiplier
-    float adjustedSubpixelQuality = SUBPIXEL_QUALITY * 1.5; // Increased effect strength
-    finalOffset = max(finalOffset, subPixelOffset2 * adjustedSubpixelQuality);
-    
-    // Final UV coordinates
+    float adjustedSubpixelQuality = SUBPIXEL_QUALITY * 1.5;
+    float subPixelOffset = subPixelOffset2 * adjustedSubpixelQuality * abs(stepLength);
+
+    float finalOffset = max(edgeOffset, subPixelOffset);
+    float offsetSign = stepLength < 0.0 ? -1.0 : 1.0;
+
     vec2 finalUV = TexCoords;
     if(isHorizontal) {
-        finalUV.y += finalOffset * stepLength;
+        finalUV.y += finalOffset * offsetSign;
     } else {
-        finalUV.x += finalOffset * stepLength;
+        finalUV.x += finalOffset * offsetSign;
     }
     
     // Sample final color

@@ -19815,3 +19815,1458 @@
 [2025-04-20 20:34:10.963] [info] [engine] Shutdown complete
 [2025-04-20 20:34:10.963] [info] [engine] Shutting down logging system
 [2025-04-20 20:34:10.963] [info] [engine] Shutting down logging system
+[2026-10-10 22:06:20.144] [info] [engine] Logging system initialized
+[2026-10-10 22:06:20.145] [info] [engine] Starting application
+[2026-10-10 22:06:20.145] [info] [engine] Initializing engine systems
+[2026-10-10 22:06:20.145] [info] [graphics] Initializing OpenGL...
+[2026-10-10 22:06:20.347] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 22:06:20.347] [info] [engine] OpenGL initialized successfully
+[2026-10-10 22:06:20.386] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 22:06:20.391] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 22:06:20.400] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 22:06:20.408] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 22:06:20.423] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 22:06:20.439] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 22:06:20.481] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 22:06:20.498] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 22:06:20.521] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 22:06:20.538] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 22:06:20.550] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 22:06:20.555] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 22:06:20.576] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 22:06:20.627] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 22:06:20.636] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 22:06:20.642] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 22:06:20.651] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 22:06:20.659] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 22:06:20.912] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 22:06:21.109] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 22:06:21.790] [warning] [resource] Material has no name. Generating unique name: material_1903139788672
+[2026-10-10 22:06:21.933] [warning] [resource] Material has no name. Generating unique name: material_1903139786592
+[2026-10-10 22:06:22.039] [warning] [resource] Material has no name. Generating unique name: material_1903139789952
+[2026-10-10 22:06:22.097] [warning] [resource] Material has no name. Generating unique name: material_1903139746112
+[2026-10-10 22:06:22.148] [warning] [resource] Material has no name. Generating unique name: material_1903139958704
+[2026-10-10 22:06:22.218] [warning] [resource] Material has no name. Generating unique name: material_1903139960464
+[2026-10-10 22:06:22.284] [warning] [resource] Material has no name. Generating unique name: material_1903139959104
+[2026-10-10 22:06:22.363] [warning] [resource] Material has no name. Generating unique name: material_1903139960944
+[2026-10-10 22:06:22.434] [warning] [resource] Material has no name. Generating unique name: material_1903139980304
+[2026-10-10 22:06:22.503] [warning] [resource] Material has no name. Generating unique name: material_1903139962784
+[2026-10-10 22:06:22.576] [warning] [resource] Material has no name. Generating unique name: material_1903139972624
+[2026-10-10 22:06:22.655] [warning] [resource] Material has no name. Generating unique name: material_1903139979024
+[2026-10-10 22:06:22.755] [warning] [resource] Material has no name. Generating unique name: material_1903139963264
+[2026-10-10 22:06:22.825] [warning] [resource] Material has no name. Generating unique name: material_1903139984704
+[2026-10-10 22:06:22.894] [warning] [resource] Material has no name. Generating unique name: material_1903139967424
+[2026-10-10 22:06:22.982] [warning] [resource] Material has no name. Generating unique name: material_1903139961824
+[2026-10-10 22:06:23.059] [warning] [resource] Material has no name. Generating unique name: material_1903139971824
+[2026-10-10 22:06:23.145] [warning] [resource] Material has no name. Generating unique name: material_1903139968784
+[2026-10-10 22:06:23.233] [warning] [resource] Material has no name. Generating unique name: material_1903139975344
+[2026-10-10 22:06:23.317] [warning] [resource] Material has no name. Generating unique name: material_1903139961744
+[2026-10-10 22:06:23.393] [warning] [resource] Material has no name. Generating unique name: material_1903139975024
+[2026-10-10 22:06:23.485] [warning] [resource] Material has no name. Generating unique name: material_1903139969744
+[2026-10-10 22:06:23.570] [warning] [resource] Material has no name. Generating unique name: material_1903139985744
+[2026-10-10 22:06:23.673] [warning] [resource] Material has no name. Generating unique name: material_1903139978784
+[2026-10-10 22:06:23.750] [warning] [resource] Material has no name. Generating unique name: material_1903139966784
+[2026-10-10 22:06:23.752] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 22:06:24.745] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 22:06:24.747] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 22:06:24.855] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 22:06:24.856] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 22:06:24.856] [info] [engine] Creating test scene
+[2026-10-10 22:06:24.856] [info] [engine] Initializing scene
+[2026-10-10 22:06:24.856] [info] [engine] Initializing current scene...
+[2026-10-10 22:06:24.908] [info] [engine] Scene initialization complete
+[2026-10-10 22:06:24.908] [info] [engine] Entering main loop
+[2026-10-10 22:06:24.933] [warning] [graphics] Uniform 'material.reflectivity' not found in shader program (ID: 43)
+[2026-10-10 22:06:51.303] [info] [engine] Shutting down
+[2026-10-10 22:06:51.304] [info] [engine] Shutting down current scene...
+[2026-10-10 22:06:51.306] [info] [engine] Performing final shutdown...
+[2026-10-10 22:06:51.312] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 22:06:51.334] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 22:06:51.334] [info] [engine] Shutdown complete
+[2026-10-10 22:06:51.334] [info] [engine] Shutting down logging system
+[2026-10-10 22:06:51.334] [info] [engine] Shutting down logging system
+[2026-10-10 22:07:33.927] [info] [engine] Logging system initialized
+[2026-10-10 22:07:33.928] [info] [engine] Starting application
+[2026-10-10 22:07:33.928] [info] [engine] Initializing engine systems
+[2026-10-10 22:07:33.929] [info] [graphics] Initializing OpenGL...
+[2026-10-10 22:07:34.100] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 22:07:34.100] [info] [engine] OpenGL initialized successfully
+[2026-10-10 22:07:34.101] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 22:07:34.101] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 22:07:34.102] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 22:07:34.103] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 22:07:34.103] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 22:07:34.104] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 22:07:34.105] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 22:07:34.106] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 22:07:34.107] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 22:07:34.108] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 22:07:34.109] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 22:07:34.110] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 22:07:34.111] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 22:07:34.112] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 22:07:34.112] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 22:07:34.113] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 22:07:34.114] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 22:07:34.114] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 22:07:34.422] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 22:07:34.652] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 22:07:35.413] [warning] [resource] Material has no name. Generating unique name: material_3032486381920
+[2026-10-10 22:07:35.451] [warning] [resource] Material has no name. Generating unique name: material_3032486475520
+[2026-10-10 22:07:35.549] [warning] [resource] Material has no name. Generating unique name: material_3032496887408
+[2026-10-10 22:07:35.617] [warning] [resource] Material has no name. Generating unique name: material_3032496884848
+[2026-10-10 22:07:35.673] [warning] [resource] Material has no name. Generating unique name: material_3032496886128
+[2026-10-10 22:07:35.750] [warning] [resource] Material has no name. Generating unique name: material_3032496885488
+[2026-10-10 22:07:35.820] [warning] [resource] Material has no name. Generating unique name: material_3032496890048
+[2026-10-10 22:07:35.904] [warning] [resource] Material has no name. Generating unique name: material_3032496891168
+[2026-10-10 22:07:35.981] [warning] [resource] Material has no name. Generating unique name: material_3032496911968
+[2026-10-10 22:07:36.054] [warning] [resource] Material has no name. Generating unique name: material_3032496890368
+[2026-10-10 22:07:36.135] [warning] [resource] Material has no name. Generating unique name: material_3032496900768
+[2026-10-10 22:07:36.223] [warning] [resource] Material has no name. Generating unique name: material_3032496906128
+[2026-10-10 22:07:36.330] [warning] [resource] Material has no name. Generating unique name: material_3032496889728
+[2026-10-10 22:07:36.405] [warning] [resource] Material has no name. Generating unique name: material_3032496912128
+[2026-10-10 22:07:36.479] [warning] [resource] Material has no name. Generating unique name: material_3032496899488
+[2026-10-10 22:07:36.577] [warning] [resource] Material has no name. Generating unique name: material_3032496894448
+[2026-10-10 22:07:36.662] [warning] [resource] Material has no name. Generating unique name: material_3032496905408
+[2026-10-10 22:07:36.755] [warning] [resource] Material has no name. Generating unique name: material_3032496897968
+[2026-10-10 22:07:36.847] [warning] [resource] Material has no name. Generating unique name: material_3032496907648
+[2026-10-10 22:07:36.935] [warning] [resource] Material has no name. Generating unique name: material_3032496893728
+[2026-10-10 22:07:37.013] [warning] [resource] Material has no name. Generating unique name: material_3032496907408
+[2026-10-10 22:07:37.107] [warning] [resource] Material has no name. Generating unique name: material_3032496895568
+[2026-10-10 22:07:37.195] [warning] [resource] Material has no name. Generating unique name: material_3032496910448
+[2026-10-10 22:07:37.298] [warning] [resource] Material has no name. Generating unique name: material_3032496912848
+[2026-10-10 22:07:37.377] [warning] [resource] Material has no name. Generating unique name: material_3032496896368
+[2026-10-10 22:07:37.378] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 22:07:37.429] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 22:07:37.432] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 22:07:37.524] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 22:07:37.525] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 22:07:37.525] [info] [engine] Creating test scene
+[2026-10-10 22:07:37.525] [info] [engine] Initializing scene
+[2026-10-10 22:07:37.525] [info] [engine] Initializing current scene...
+[2026-10-10 22:07:37.580] [info] [engine] Scene initialization complete
+[2026-10-10 22:07:37.581] [info] [engine] Entering main loop
+[2026-10-10 22:07:37.591] [warning] [graphics] Uniform 'material.reflectivity' not found in shader program (ID: 43)
+[2026-10-10 22:10:54.915] [info] [engine] Shutting down
+[2026-10-10 22:10:54.915] [info] [engine] Shutting down current scene...
+[2026-10-10 22:10:54.919] [info] [engine] Performing final shutdown...
+[2026-10-10 22:10:54.924] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 22:10:54.948] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 22:10:54.949] [info] [engine] Shutdown complete
+[2026-10-10 22:10:54.949] [info] [engine] Shutting down logging system
+[2026-10-10 22:10:54.949] [info] [engine] Shutting down logging system
+[2026-10-10 22:24:21.656] [info] [engine] Logging system initialized
+[2026-10-10 22:24:21.657] [info] [engine] Starting application
+[2026-10-10 22:24:21.657] [info] [engine] Initializing engine systems
+[2026-10-10 22:24:21.657] [info] [graphics] Initializing OpenGL...
+[2026-10-10 22:24:21.821] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 22:24:21.821] [info] [engine] OpenGL initialized successfully
+[2026-10-10 22:24:21.821] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 22:24:21.822] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 22:24:21.822] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 22:24:21.823] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 22:24:21.823] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 22:24:21.824] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 22:24:21.825] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 22:24:21.825] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 22:24:21.826] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 22:24:21.827] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 22:24:21.827] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 22:24:21.828] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 22:24:21.828] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 22:24:21.829] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 22:24:21.830] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 22:24:21.830] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 22:24:21.831] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 22:24:21.831] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 22:24:22.078] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 22:24:22.274] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 22:24:22.945] [warning] [resource] Material has no name. Generating unique name: material_2872210923904
+[2026-10-10 22:24:22.976] [warning] [resource] Material has no name. Generating unique name: material_2872210927904
+[2026-10-10 22:24:23.055] [warning] [resource] Material has no name. Generating unique name: material_2872210924384
+[2026-10-10 22:24:23.111] [warning] [resource] Material has no name. Generating unique name: material_2872210925824
+[2026-10-10 22:24:23.161] [warning] [resource] Material has no name. Generating unique name: material_2872210930304
+[2026-10-10 22:24:23.231] [warning] [resource] Material has no name. Generating unique name: material_2872210930384
+[2026-10-10 22:24:23.296] [warning] [resource] Material has no name. Generating unique name: material_2872210930064
+[2026-10-10 22:24:23.373] [warning] [resource] Material has no name. Generating unique name: material_2872210935104
+[2026-10-10 22:24:23.444] [warning] [resource] Material has no name. Generating unique name: material_2872210543600
+[2026-10-10 22:24:23.511] [warning] [resource] Material has no name. Generating unique name: material_2872210937104
+[2026-10-10 22:24:23.583] [warning] [resource] Material has no name. Generating unique name: material_2872210813184
+[2026-10-10 22:24:23.660] [warning] [resource] Material has no name. Generating unique name: material_2872210859744
+[2026-10-10 22:24:23.762] [warning] [resource] Material has no name. Generating unique name: material_2872210935984
+[2026-10-10 22:24:23.831] [warning] [resource] Material has no name. Generating unique name: material_2872208049392
+[2026-10-10 22:24:23.900] [warning] [resource] Material has no name. Generating unique name: material_2872210809104
+[2026-10-10 22:24:23.987] [warning] [resource] Material has no name. Generating unique name: material_2872210939024
+[2026-10-10 22:24:24.068] [warning] [resource] Material has no name. Generating unique name: material_2872210813104
+[2026-10-10 22:24:24.159] [warning] [resource] Material has no name. Generating unique name: material_2872210807744
+[2026-10-10 22:24:24.245] [warning] [resource] Material has no name. Generating unique name: material_2872210813264
+[2026-10-10 22:24:24.327] [warning] [resource] Material has no name. Generating unique name: material_2872210933904
+[2026-10-10 22:24:24.399] [warning] [resource] Material has no name. Generating unique name: material_2872210811744
+[2026-10-10 22:24:24.485] [warning] [resource] Material has no name. Generating unique name: material_2872210809344
+[2026-10-10 22:24:24.564] [warning] [resource] Material has no name. Generating unique name: material_2872208049632
+[2026-10-10 22:24:24.659] [warning] [resource] Material has no name. Generating unique name: material_2872208048592
+[2026-10-10 22:24:24.731] [warning] [resource] Material has no name. Generating unique name: material_2872210810064
+[2026-10-10 22:24:24.732] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 22:24:25.673] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 22:24:25.679] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 22:24:25.741] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 22:24:25.742] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 22:24:25.742] [info] [engine] Creating test scene
+[2026-10-10 22:24:25.742] [info] [engine] Initializing scene
+[2026-10-10 22:24:25.742] [info] [engine] Initializing current scene...
+[2026-10-10 22:24:25.796] [info] [engine] Scene initialization complete
+[2026-10-10 22:24:25.796] [info] [engine] Entering main loop
+[2026-10-10 22:24:25.804] [warning] [graphics] Uniform 'material.reflectivity' not found in shader program (ID: 43)
+[2026-10-10 22:24:37.562] [info] [engine] Shutting down
+[2026-10-10 22:24:37.562] [info] [engine] Shutting down current scene...
+[2026-10-10 22:24:37.565] [info] [engine] Performing final shutdown...
+[2026-10-10 22:24:37.570] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 22:24:37.591] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 22:24:37.592] [info] [engine] Shutdown complete
+[2026-10-10 22:24:37.592] [info] [engine] Shutting down logging system
+[2026-10-10 22:24:37.592] [info] [engine] Shutting down logging system
+[2026-10-10 22:29:09.455] [info] [engine] Logging system initialized
+[2026-10-10 22:29:09.456] [info] [engine] Starting application
+[2026-10-10 22:29:09.456] [info] [engine] Initializing engine systems
+[2026-10-10 22:29:09.456] [info] [graphics] Initializing OpenGL...
+[2026-10-10 22:29:09.634] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 22:29:09.635] [info] [engine] OpenGL initialized successfully
+[2026-10-10 22:29:09.635] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 22:29:09.656] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 22:29:09.657] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 22:29:09.657] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 22:29:09.672] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 22:29:09.673] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 22:29:09.674] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 22:29:09.674] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 22:29:09.675] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 22:29:09.692] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 22:29:09.706] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 22:29:09.709] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 22:29:09.728] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 22:29:09.729] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 22:29:09.730] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 22:29:09.736] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 22:29:09.746] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 22:29:09.753] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 22:29:10.000] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 22:29:10.195] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 22:29:10.867] [warning] [resource] Material has no name. Generating unique name: material_1522979084208
+[2026-10-10 22:29:10.900] [warning] [resource] Material has no name. Generating unique name: material_1522979087328
+[2026-10-10 22:29:10.981] [warning] [resource] Material has no name. Generating unique name: material_1522979090688
+[2026-10-10 22:29:11.037] [warning] [resource] Material has no name. Generating unique name: material_1522979092608
+[2026-10-10 22:29:11.088] [warning] [resource] Material has no name. Generating unique name: material_1522979091648
+[2026-10-10 22:29:11.158] [warning] [resource] Material has no name. Generating unique name: material_1522979089728
+[2026-10-10 22:29:11.223] [warning] [resource] Material has no name. Generating unique name: material_1522979094608
+[2026-10-10 22:29:11.301] [warning] [resource] Material has no name. Generating unique name: material_1522979094848
+[2026-10-10 22:29:11.374] [warning] [resource] Material has no name. Generating unique name: material_1522979114048
+[2026-10-10 22:29:11.442] [warning] [resource] Material has no name. Generating unique name: material_1522979095408
+[2026-10-10 22:29:11.515] [warning] [resource] Material has no name. Generating unique name: material_1522979103648
+[2026-10-10 22:29:11.593] [warning] [resource] Material has no name. Generating unique name: material_1522979112048
+[2026-10-10 22:29:11.693] [warning] [resource] Material has no name. Generating unique name: material_1522979093648
+[2026-10-10 22:29:11.761] [warning] [resource] Material has no name. Generating unique name: material_1522978984448
+[2026-10-10 22:29:11.830] [warning] [resource] Material has no name. Generating unique name: material_1522979104528
+[2026-10-10 22:29:11.918] [warning] [resource] Material has no name. Generating unique name: material_1522979101408
+[2026-10-10 22:29:11.995] [warning] [resource] Material has no name. Generating unique name: material_1522979104688
+[2026-10-10 22:29:12.081] [warning] [resource] Material has no name. Generating unique name: material_1522979106208
+[2026-10-10 22:29:12.165] [warning] [resource] Material has no name. Generating unique name: material_1522979110208
+[2026-10-10 22:29:12.246] [warning] [resource] Material has no name. Generating unique name: material_1522979101248
+[2026-10-10 22:29:12.318] [warning] [resource] Material has no name. Generating unique name: material_1522979111568
+[2026-10-10 22:29:12.403] [warning] [resource] Material has no name. Generating unique name: material_1522979100688
+[2026-10-10 22:29:12.482] [warning] [resource] Material has no name. Generating unique name: material_1522978982848
+[2026-10-10 22:29:12.576] [warning] [resource] Material has no name. Generating unique name: material_1522978983088
+[2026-10-10 22:29:12.647] [warning] [resource] Material has no name. Generating unique name: material_1522979098688
+[2026-10-10 22:29:12.648] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 22:29:12.696] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 22:29:12.698] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 22:29:12.761] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 22:29:12.761] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 22:29:12.761] [info] [engine] Creating test scene
+[2026-10-10 22:29:12.761] [info] [engine] Initializing scene
+[2026-10-10 22:29:12.761] [info] [engine] Initializing current scene...
+[2026-10-10 22:29:12.813] [info] [engine] Scene initialization complete
+[2026-10-10 22:29:12.814] [info] [engine] Entering main loop
+[2026-10-10 22:29:12.821] [warning] [graphics] Uniform 'material.reflectivity' not found in shader program (ID: 43)
+[2026-10-10 22:29:12.823] [warning] [graphics] Uniform 'gNormalMetallic' not found in shader program (ID: 37)
+[2026-10-10 22:29:12.824] [warning] [graphics] Uniform 'gRoughEmissive' not found in shader program (ID: 37)
+[2026-10-10 22:29:55.029] [info] [engine] Shutting down
+[2026-10-10 22:29:55.029] [info] [engine] Shutting down current scene...
+[2026-10-10 22:29:55.032] [info] [engine] Performing final shutdown...
+[2026-10-10 22:29:55.036] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 22:29:55.059] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 22:29:55.059] [info] [engine] Shutdown complete
+[2026-10-10 22:29:55.059] [info] [engine] Shutting down logging system
+[2026-10-10 22:29:55.059] [info] [engine] Shutting down logging system
+[2026-10-10 22:42:04.556] [info] [engine] Logging system initialized
+[2026-10-10 22:42:04.556] [info] [engine] Starting application
+[2026-10-10 22:42:04.556] [info] [engine] Initializing engine systems
+[2026-10-10 22:42:04.556] [info] [graphics] Initializing OpenGL...
+[2026-10-10 22:42:04.692] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 22:42:04.692] [info] [engine] OpenGL initialized successfully
+[2026-10-10 22:42:04.692] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 22:42:04.693] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 22:42:04.693] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 22:42:04.693] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 22:42:04.694] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 22:42:04.737] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 22:42:04.775] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 22:42:04.792] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 22:42:04.801] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 22:42:04.802] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 22:42:04.802] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 22:42:04.802] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 22:42:04.803] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 22:42:04.852] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 22:42:04.852] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 22:42:04.852] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 22:42:04.853] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 22:42:04.853] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 22:42:05.100] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 22:42:05.296] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 22:42:05.986] [warning] [resource] Material has no name. Generating unique name: material_2680856138400
+[2026-10-10 22:42:06.126] [warning] [resource] Material has no name. Generating unique name: material_2680856136400
+[2026-10-10 22:42:06.225] [warning] [resource] Material has no name. Generating unique name: material_2680856135680
+[2026-10-10 22:42:06.280] [warning] [resource] Material has no name. Generating unique name: material_2680856141120
+[2026-10-10 22:42:06.331] [warning] [resource] Material has no name. Generating unique name: material_2680856007760
+[2026-10-10 22:42:06.400] [warning] [resource] Material has no name. Generating unique name: material_2680856010640
+[2026-10-10 22:42:06.465] [warning] [resource] Material has no name. Generating unique name: material_2680856011920
+[2026-10-10 22:42:06.542] [warning] [resource] Material has no name. Generating unique name: material_2680856015200
+[2026-10-10 22:42:06.614] [warning] [resource] Material has no name. Generating unique name: material_2680859632320
+[2026-10-10 22:42:06.682] [warning] [resource] Material has no name. Generating unique name: material_2680856013200
+[2026-10-10 22:42:06.755] [warning] [resource] Material has no name. Generating unique name: material_2680856121680
+[2026-10-10 22:42:06.835] [warning] [resource] Material has no name. Generating unique name: material_2680859628880
+[2026-10-10 22:42:06.935] [warning] [resource] Material has no name. Generating unique name: material_2680856013280
+[2026-10-10 22:42:07.004] [warning] [resource] Material has no name. Generating unique name: material_2680859632400
+[2026-10-10 22:42:07.072] [warning] [resource] Material has no name. Generating unique name: material_2680856020080
+[2026-10-10 22:42:07.159] [warning] [resource] Material has no name. Generating unique name: material_2680856019600
+[2026-10-10 22:42:07.236] [warning] [resource] Material has no name. Generating unique name: material_2680859629840
+[2026-10-10 22:42:07.321] [warning] [resource] Material has no name. Generating unique name: material_2680856034800
+[2026-10-10 22:42:07.407] [warning] [resource] Material has no name. Generating unique name: material_2680859628640
+[2026-10-10 22:42:07.488] [warning] [resource] Material has no name. Generating unique name: material_2680856012480
+[2026-10-10 22:42:07.560] [warning] [resource] Material has no name. Generating unique name: material_2680859629120
+[2026-10-10 22:42:07.647] [warning] [resource] Material has no name. Generating unique name: material_2680856018480
+[2026-10-10 22:42:07.726] [warning] [resource] Material has no name. Generating unique name: material_2680859639200
+[2026-10-10 22:42:07.823] [warning] [resource] Material has no name. Generating unique name: material_2680859635680
+[2026-10-10 22:42:07.894] [warning] [resource] Material has no name. Generating unique name: material_2680856020160
+[2026-10-10 22:42:07.895] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 22:42:08.864] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 22:42:08.866] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 22:42:08.928] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 22:42:08.928] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 22:42:08.928] [info] [engine] Creating test scene
+[2026-10-10 22:42:08.928] [info] [engine] Initializing scene
+[2026-10-10 22:42:08.928] [info] [engine] Initializing current scene...
+[2026-10-10 22:42:08.980] [info] [engine] Scene initialization complete
+[2026-10-10 22:42:08.980] [info] [engine] Entering main loop
+[2026-10-10 22:47:35.158] [info] [engine] Shutting down
+[2026-10-10 22:47:35.158] [info] [engine] Shutting down current scene...
+[2026-10-10 22:47:35.160] [info] [engine] Performing final shutdown...
+[2026-10-10 22:47:35.167] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 22:47:35.186] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 22:47:35.186] [info] [engine] Shutdown complete
+[2026-10-10 22:47:35.186] [info] [engine] Shutting down logging system
+[2026-10-10 22:47:35.186] [info] [engine] Shutting down logging system
+[2026-10-10 22:55:56.680] [info] [engine] Logging system initialized
+[2026-10-10 22:55:56.681] [info] [engine] Starting application
+[2026-10-10 22:55:56.681] [info] [engine] Initializing engine systems
+[2026-10-10 22:55:56.681] [info] [graphics] Initializing OpenGL...
+[2026-10-10 22:55:56.801] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 22:55:56.801] [info] [engine] OpenGL initialized successfully
+[2026-10-10 22:55:56.801] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 22:55:56.824] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 22:55:56.832] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 22:55:56.832] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 22:55:56.832] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 22:55:56.833] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 22:55:56.834] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 22:55:56.834] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 22:55:56.834] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 22:55:56.835] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 22:55:56.835] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 22:55:56.835] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 22:55:56.836] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 22:55:56.837] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 22:55:56.837] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 22:55:56.837] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 22:55:56.838] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 22:55:56.838] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 22:55:57.085] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 22:55:57.287] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 22:55:57.972] [warning] [resource] Material has no name. Generating unique name: material_2232835254080
+[2026-10-10 22:55:58.005] [warning] [resource] Material has no name. Generating unique name: material_2232835253760
+[2026-10-10 22:55:58.085] [warning] [resource] Material has no name. Generating unique name: material_2232835254720
+[2026-10-10 22:55:58.141] [warning] [resource] Material has no name. Generating unique name: material_2232835252000
+[2026-10-10 22:55:58.193] [warning] [resource] Material has no name. Generating unique name: material_2232835260000
+[2026-10-10 22:55:58.265] [warning] [resource] Material has no name. Generating unique name: material_2232835260400
+[2026-10-10 22:55:58.331] [warning] [resource] Material has no name. Generating unique name: material_2232835257840
+[2026-10-10 22:55:58.411] [warning] [resource] Material has no name. Generating unique name: material_2232835264800
+[2026-10-10 22:55:58.483] [warning] [resource] Material has no name. Generating unique name: material_2232836263632
+[2026-10-10 22:55:58.551] [warning] [resource] Material has no name. Generating unique name: material_2232835264080
+[2026-10-10 22:55:58.623] [warning] [resource] Material has no name. Generating unique name: material_2232835159600
+[2026-10-10 22:55:58.700] [warning] [resource] Material has no name. Generating unique name: material_2232836255712
+[2026-10-10 22:55:58.802] [warning] [resource] Material has no name. Generating unique name: material_2232835261200
+[2026-10-10 22:55:58.871] [warning] [resource] Material has no name. Generating unique name: material_2232836262912
+[2026-10-10 22:55:58.940] [warning] [resource] Material has no name. Generating unique name: material_2232835267280
+[2026-10-10 22:55:59.030] [warning] [resource] Material has no name. Generating unique name: material_2232835269200
+[2026-10-10 22:55:59.107] [warning] [resource] Material has no name. Generating unique name: material_2232836255952
+[2026-10-10 22:55:59.194] [warning] [resource] Material has no name. Generating unique name: material_2232835272560
+[2026-10-10 22:55:59.279] [warning] [resource] Material has no name. Generating unique name: material_2232836258192
+[2026-10-10 22:55:59.364] [warning] [resource] Material has no name. Generating unique name: material_2232835261440
+[2026-10-10 22:55:59.437] [warning] [resource] Material has no name. Generating unique name: material_2232836260032
+[2026-10-10 22:55:59.526] [warning] [resource] Material has no name. Generating unique name: material_2232835266960
+[2026-10-10 22:55:59.606] [warning] [resource] Material has no name. Generating unique name: material_2232836262272
+[2026-10-10 22:55:59.705] [warning] [resource] Material has no name. Generating unique name: material_2232836261312
+[2026-10-10 22:55:59.780] [warning] [resource] Material has no name. Generating unique name: material_2232835270800
+[2026-10-10 22:55:59.781] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 22:56:00.767] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 22:56:00.769] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 22:56:00.893] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 22:56:00.893] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 22:56:00.893] [info] [engine] Creating test scene
+[2026-10-10 22:56:00.893] [info] [engine] Initializing scene
+[2026-10-10 22:56:00.893] [info] [engine] Initializing current scene...
+[2026-10-10 22:56:00.945] [info] [engine] Scene initialization complete
+[2026-10-10 22:56:00.945] [info] [engine] Entering main loop
+[2026-10-10 22:56:42.176] [info] [engine] Shutting down
+[2026-10-10 22:56:42.176] [info] [engine] Shutting down current scene...
+[2026-10-10 22:56:42.179] [info] [engine] Performing final shutdown...
+[2026-10-10 22:56:42.184] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 22:56:42.206] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 22:56:42.206] [info] [engine] Shutdown complete
+[2026-10-10 22:56:42.206] [info] [engine] Shutting down logging system
+[2026-10-10 22:56:42.206] [info] [engine] Shutting down logging system
+[2026-10-10 23:08:50.646] [info] [engine] Logging system initialized
+[2026-10-10 23:08:50.646] [info] [engine] Starting application
+[2026-10-10 23:08:50.646] [info] [engine] Initializing engine systems
+[2026-10-10 23:08:50.646] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:08:50.779] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:08:50.779] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:08:50.780] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:08:50.799] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:08:50.803] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:08:50.803] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:08:50.804] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:08:50.804] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:08:50.805] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:08:50.805] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:08:50.806] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:08:50.806] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:08:50.807] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:08:50.807] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:08:50.807] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:08:50.808] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:08:50.809] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:08:50.809] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:08:50.809] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:08:50.810] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:08:51.063] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:08:51.261] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:08:51.955] [warning] [resource] Material has no name. Generating unique name: material_2105709132560
+[2026-10-10 23:08:51.987] [warning] [resource] Material has no name. Generating unique name: material_2105709135760
+[2026-10-10 23:08:52.066] [warning] [resource] Material has no name. Generating unique name: material_2105709135120
+[2026-10-10 23:08:52.123] [warning] [resource] Material has no name. Generating unique name: material_2105709133680
+[2026-10-10 23:08:52.173] [warning] [resource] Material has no name. Generating unique name: material_2105709137760
+[2026-10-10 23:08:52.242] [warning] [resource] Material has no name. Generating unique name: material_2105709006880
+[2026-10-10 23:08:52.307] [warning] [resource] Material has no name. Generating unique name: material_2105709005920
+[2026-10-10 23:08:52.384] [warning] [resource] Material has no name. Generating unique name: material_2105709006080
+[2026-10-10 23:08:52.455] [warning] [resource] Material has no name. Generating unique name: material_2105711642256
+[2026-10-10 23:08:52.523] [warning] [resource] Material has no name. Generating unique name: material_2105709008560
+[2026-10-10 23:08:52.597] [warning] [resource] Material has no name. Generating unique name: material_2105709051680
+[2026-10-10 23:08:52.674] [warning] [resource] Material has no name. Generating unique name: material_2105711633616
+[2026-10-10 23:08:52.776] [warning] [resource] Material has no name. Generating unique name: material_2105709009280
+[2026-10-10 23:08:52.844] [warning] [resource] Material has no name. Generating unique name: material_2105711639616
+[2026-10-10 23:08:52.914] [warning] [resource] Material has no name. Generating unique name: material_2105709016800
+[2026-10-10 23:08:53.002] [warning] [resource] Material has no name. Generating unique name: material_2105709010640
+[2026-10-10 23:08:53.079] [warning] [resource] Material has no name. Generating unique name: material_2105711632976
+[2026-10-10 23:08:53.167] [warning] [resource] Material has no name. Generating unique name: material_2105709016000
+[2026-10-10 23:08:53.254] [warning] [resource] Material has no name. Generating unique name: material_2105711636576
+[2026-10-10 23:08:53.335] [warning] [resource] Material has no name. Generating unique name: material_2105709011840
+[2026-10-10 23:08:53.408] [warning] [resource] Material has no name. Generating unique name: material_2105711637616
+[2026-10-10 23:08:53.496] [warning] [resource] Material has no name. Generating unique name: material_2105709015040
+[2026-10-10 23:08:53.575] [warning] [resource] Material has no name. Generating unique name: material_2105711638656
+[2026-10-10 23:08:53.672] [warning] [resource] Material has no name. Generating unique name: material_2105711640016
+[2026-10-10 23:08:53.744] [warning] [resource] Material has no name. Generating unique name: material_2105709014080
+[2026-10-10 23:08:53.745] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:08:53.793] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:08:53.794] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:08:53.896] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:08:53.896] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:08:53.896] [info] [engine] Creating test scene
+[2026-10-10 23:08:53.896] [info] [engine] Initializing scene
+[2026-10-10 23:08:53.896] [info] [engine] Initializing current scene...
+[2026-10-10 23:08:53.949] [info] [engine] Scene initialization complete
+[2026-10-10 23:08:53.949] [info] [engine] Entering main loop
+[2026-10-10 23:13:04.794] [info] [engine] Shutting down
+[2026-10-10 23:13:04.795] [info] [engine] Shutting down current scene...
+[2026-10-10 23:13:04.797] [info] [engine] Performing final shutdown...
+[2026-10-10 23:13:04.801] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 23:13:04.822] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 23:13:04.822] [info] [engine] Shutdown complete
+[2026-10-10 23:13:04.822] [info] [engine] Shutting down logging system
+[2026-10-10 23:13:04.822] [info] [engine] Shutting down logging system
+[2026-10-10 23:22:26.209] [info] [engine] Logging system initialized
+[2026-10-10 23:22:26.209] [info] [engine] Starting application
+[2026-10-10 23:22:26.209] [info] [engine] Initializing engine systems
+[2026-10-10 23:22:26.209] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:22:26.327] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:22:26.327] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:22:26.328] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:22:26.349] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:22:26.355] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:22:26.356] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:22:26.356] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:22:26.370] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:22:26.371] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:22:26.371] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:22:26.371] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:22:26.372] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:22:26.372] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:22:26.372] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:22:26.373] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:22:26.418] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:22:26.419] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:22:26.419] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:22:26.419] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:22:26.419] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:22:26.668] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:22:26.865] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:22:27.545] [warning] [resource] Material has no name. Generating unique name: material_2215957004288
+[2026-10-10 23:22:27.576] [warning] [resource] Material has no name. Generating unique name: material_2215957004208
+[2026-10-10 23:22:27.654] [warning] [resource] Material has no name. Generating unique name: material_2215957007488
+[2026-10-10 23:22:27.710] [warning] [resource] Material has no name. Generating unique name: material_2215957007728
+[2026-10-10 23:22:27.761] [warning] [resource] Material has no name. Generating unique name: material_2215957011008
+[2026-10-10 23:22:27.831] [warning] [resource] Material has no name. Generating unique name: material_2215957009488
+[2026-10-10 23:22:27.895] [warning] [resource] Material has no name. Generating unique name: material_2215957013248
+[2026-10-10 23:22:27.973] [warning] [resource] Material has no name. Generating unique name: material_2215957009328
+[2026-10-10 23:22:28.043] [warning] [resource] Material has no name. Generating unique name: material_2215957030928
+[2026-10-10 23:22:28.112] [warning] [resource] Material has no name. Generating unique name: material_2215957019168
+[2026-10-10 23:22:28.185] [warning] [resource] Material has no name. Generating unique name: material_2215957028928
+[2026-10-10 23:22:28.262] [warning] [resource] Material has no name. Generating unique name: material_2215957032368
+[2026-10-10 23:22:28.362] [warning] [resource] Material has no name. Generating unique name: material_2215957017888
+[2026-10-10 23:22:28.431] [warning] [resource] Material has no name. Generating unique name: material_2215957037888
+[2026-10-10 23:22:28.498] [warning] [resource] Material has no name. Generating unique name: material_2215957021408
+[2026-10-10 23:22:28.586] [warning] [resource] Material has no name. Generating unique name: material_2215957016448
+[2026-10-10 23:22:28.663] [warning] [resource] Material has no name. Generating unique name: material_2215957028528
+[2026-10-10 23:22:28.750] [warning] [resource] Material has no name. Generating unique name: material_2215957023328
+[2026-10-10 23:22:28.835] [warning] [resource] Material has no name. Generating unique name: material_2215957025248
+[2026-10-10 23:22:28.917] [warning] [resource] Material has no name. Generating unique name: material_2215957017968
+[2026-10-10 23:22:28.989] [warning] [resource] Material has no name. Generating unique name: material_2215957034288
+[2026-10-10 23:22:29.075] [warning] [resource] Material has no name. Generating unique name: material_2215957019728
+[2026-10-10 23:22:29.153] [warning] [resource] Material has no name. Generating unique name: material_2215957039568
+[2026-10-10 23:22:29.248] [warning] [resource] Material has no name. Generating unique name: material_2215957031088
+[2026-10-10 23:22:29.320] [warning] [resource] Material has no name. Generating unique name: material_2215957024448
+[2026-10-10 23:22:29.320] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:22:29.366] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:22:29.368] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:22:29.471] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:22:29.471] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:22:29.471] [info] [engine] Creating test scene
+[2026-10-10 23:22:29.471] [info] [engine] Initializing scene
+[2026-10-10 23:22:29.471] [info] [engine] Initializing current scene...
+[2026-10-10 23:22:29.524] [info] [engine] Scene initialization complete
+[2026-10-10 23:22:29.524] [info] [engine] Entering main loop
+[2026-10-10 23:22:54.066] [info] [engine] Shutting down
+[2026-10-10 23:22:54.066] [info] [engine] Shutting down current scene...
+[2026-10-10 23:22:54.069] [info] [engine] Performing final shutdown...
+[2026-10-10 23:22:54.073] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 23:22:54.093] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 23:22:54.093] [info] [engine] Shutdown complete
+[2026-10-10 23:22:54.093] [info] [engine] Shutting down logging system
+[2026-10-10 23:22:54.093] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:09.029] [info] [engine] Logging system initialized
+[2026-10-10 23:23:09.030] [info] [engine] Starting application
+[2026-10-10 23:23:09.030] [info] [engine] Initializing engine systems
+[2026-10-10 23:23:09.030] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:23:09.198] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:23:09.198] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:23:09.199] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:23:09.200] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:23:09.200] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:23:09.201] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:23:09.201] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:23:09.202] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:23:09.203] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:23:09.203] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:23:09.204] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:23:09.204] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:23:09.205] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:23:09.205] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:23:09.206] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:23:09.207] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:23:09.207] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:23:09.208] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:23:09.208] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:23:09.209] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:23:09.457] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:23:09.653] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:23:10.345] [warning] [resource] Material has no name. Generating unique name: material_2290485503168
+[2026-10-10 23:23:10.485] [warning] [resource] Material has no name. Generating unique name: material_2290485504928
+[2026-10-10 23:23:10.584] [warning] [resource] Material has no name. Generating unique name: material_2290485507408
+[2026-10-10 23:23:10.639] [warning] [resource] Material has no name. Generating unique name: material_2290485506688
+[2026-10-10 23:23:10.692] [warning] [resource] Material has no name. Generating unique name: material_2290485506208
+[2026-10-10 23:23:10.760] [warning] [resource] Material has no name. Generating unique name: material_2290485511808
+[2026-10-10 23:23:10.826] [warning] [resource] Material has no name. Generating unique name: material_2290485512208
+[2026-10-10 23:23:10.902] [warning] [resource] Material has no name. Generating unique name: material_2290485509568
+[2026-10-10 23:23:10.973] [warning] [resource] Material has no name. Generating unique name: material_2290485532528
+[2026-10-10 23:23:11.041] [warning] [resource] Material has no name. Generating unique name: material_2290485518688
+[2026-10-10 23:23:11.114] [warning] [resource] Material has no name. Generating unique name: material_2290485524608
+[2026-10-10 23:23:11.192] [warning] [resource] Material has no name. Generating unique name: material_2290485532688
+[2026-10-10 23:23:11.292] [warning] [resource] Material has no name. Generating unique name: material_2290485517488
+[2026-10-10 23:23:11.360] [warning] [resource] Material has no name. Generating unique name: material_2290485531568
+[2026-10-10 23:23:11.429] [warning] [resource] Material has no name. Generating unique name: material_2290485523648
+[2026-10-10 23:23:11.517] [warning] [resource] Material has no name. Generating unique name: material_2290485513968
+[2026-10-10 23:23:11.594] [warning] [resource] Material has no name. Generating unique name: material_2290485524368
+[2026-10-10 23:23:11.683] [warning] [resource] Material has no name. Generating unique name: material_2290485519648
+[2026-10-10 23:23:11.769] [warning] [resource] Material has no name. Generating unique name: material_2290485528128
+[2026-10-10 23:23:11.851] [warning] [resource] Material has no name. Generating unique name: material_2290485514048
+[2026-10-10 23:23:11.924] [warning] [resource] Material has no name. Generating unique name: material_2290485525088
+[2026-10-10 23:23:12.011] [warning] [resource] Material has no name. Generating unique name: material_2290485523088
+[2026-10-10 23:23:12.090] [warning] [resource] Material has no name. Generating unique name: material_2290485414368
+[2026-10-10 23:23:12.186] [warning] [resource] Material has no name. Generating unique name: material_2290485531408
+[2026-10-10 23:23:12.258] [warning] [resource] Material has no name. Generating unique name: material_2290485522048
+[2026-10-10 23:23:12.260] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:23:13.250] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:23:13.252] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:23:13.398] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:23:13.399] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:23:13.399] [info] [engine] Creating test scene
+[2026-10-10 23:23:13.399] [info] [engine] Initializing scene
+[2026-10-10 23:23:13.400] [info] [engine] Initializing current scene...
+[2026-10-10 23:23:13.452] [info] [engine] Scene initialization complete
+[2026-10-10 23:23:13.452] [info] [engine] Entering main loop
+[2026-10-10 23:23:21.840] [info] [engine] Shutting down
+[2026-10-10 23:23:21.840] [info] [engine] Shutting down current scene...
+[2026-10-10 23:23:21.843] [info] [engine] Performing final shutdown...
+[2026-10-10 23:23:21.849] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 23:23:21.866] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 23:23:21.867] [info] [engine] Shutdown complete
+[2026-10-10 23:23:21.867] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:21.867] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:23.687] [info] [engine] Logging system initialized
+[2026-10-10 23:23:23.688] [info] [engine] Starting application
+[2026-10-10 23:23:23.688] [info] [engine] Initializing engine systems
+[2026-10-10 23:23:23.688] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:23:23.849] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:23:23.849] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:23:23.850] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:23:23.850] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:23:23.851] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:23:23.851] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:23:23.852] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:23:23.852] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:23:23.853] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:23:23.854] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:23:23.854] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:23:23.855] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:23:23.855] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:23:23.856] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:23:23.856] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:23:23.857] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:23:23.858] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:23:23.858] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:23:23.859] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:23:23.859] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:23:24.109] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:23:24.308] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:23:24.999] [warning] [resource] Material has no name. Generating unique name: material_2141901567056
+[2026-10-10 23:23:25.140] [warning] [resource] Material has no name. Generating unique name: material_2141901566976
+[2026-10-10 23:23:25.241] [warning] [resource] Material has no name. Generating unique name: material_2141901571856
+[2026-10-10 23:23:25.296] [warning] [resource] Material has no name. Generating unique name: material_2141901572896
+[2026-10-10 23:23:25.347] [warning] [resource] Material has no name. Generating unique name: material_2141901572576
+[2026-10-10 23:23:25.416] [warning] [resource] Material has no name. Generating unique name: material_2141901573696
+[2026-10-10 23:23:25.482] [warning] [resource] Material has no name. Generating unique name: material_2141901577296
+[2026-10-10 23:23:25.560] [warning] [resource] Material has no name. Generating unique name: material_2141901447536
+[2026-10-10 23:23:25.631] [warning] [resource] Material has no name. Generating unique name: material_2141904084464
+[2026-10-10 23:23:25.699] [warning] [resource] Material has no name. Generating unique name: material_2141901446496
+[2026-10-10 23:23:25.771] [warning] [resource] Material has no name. Generating unique name: material_2141901454976
+[2026-10-10 23:23:25.848] [warning] [resource] Material has no name. Generating unique name: material_2141904085984
+[2026-10-10 23:23:25.957] [warning] [resource] Material has no name. Generating unique name: material_2141901447776
+[2026-10-10 23:23:26.026] [warning] [resource] Material has no name. Generating unique name: material_2141904082384
+[2026-10-10 23:23:26.096] [warning] [resource] Material has no name. Generating unique name: material_2141901453296
+[2026-10-10 23:23:26.184] [warning] [resource] Material has no name. Generating unique name: material_2141901449936
+[2026-10-10 23:23:26.260] [warning] [resource] Material has no name. Generating unique name: material_2141901455456
+[2026-10-10 23:23:26.346] [warning] [resource] Material has no name. Generating unique name: material_2141901455376
+[2026-10-10 23:23:26.432] [warning] [resource] Material has no name. Generating unique name: material_2141901455776
+[2026-10-10 23:23:26.513] [warning] [resource] Material has no name. Generating unique name: material_2141901443696
+[2026-10-10 23:23:26.585] [warning] [resource] Material has no name. Generating unique name: material_2141901510976
+[2026-10-10 23:23:26.672] [warning] [resource] Material has no name. Generating unique name: material_2141901452496
+[2026-10-10 23:23:26.751] [warning] [resource] Material has no name. Generating unique name: material_2141904089904
+[2026-10-10 23:23:26.848] [warning] [resource] Material has no name. Generating unique name: material_2141904082944
+[2026-10-10 23:23:26.920] [warning] [resource] Material has no name. Generating unique name: material_2141901451136
+[2026-10-10 23:23:26.921] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:23:27.891] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:23:27.904] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:23:28.052] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:23:28.059] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:23:28.059] [info] [engine] Creating test scene
+[2026-10-10 23:23:28.060] [info] [engine] Initializing scene
+[2026-10-10 23:23:28.060] [info] [engine] Initializing current scene...
+[2026-10-10 23:23:28.112] [info] [engine] Scene initialization complete
+[2026-10-10 23:23:28.112] [info] [engine] Entering main loop
+[2026-10-10 23:23:31.259] [info] [engine] Shutting down
+[2026-10-10 23:23:31.260] [info] [engine] Shutting down current scene...
+[2026-10-10 23:23:31.265] [info] [engine] Performing final shutdown...
+[2026-10-10 23:23:31.272] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 23:23:31.290] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 23:23:31.290] [info] [engine] Shutdown complete
+[2026-10-10 23:23:31.290] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:31.290] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:32.785] [info] [engine] Logging system initialized
+[2026-10-10 23:23:32.786] [info] [engine] Starting application
+[2026-10-10 23:23:32.786] [info] [engine] Initializing engine systems
+[2026-10-10 23:23:32.786] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:23:32.944] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:23:32.944] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:23:32.945] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:23:32.945] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:23:32.946] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:23:32.946] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:23:32.947] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:23:32.948] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:23:32.949] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:23:32.949] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:23:32.950] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:23:32.950] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:23:32.951] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:23:32.951] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:23:32.952] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:23:32.953] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:23:32.954] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:23:32.954] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:23:32.955] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:23:32.955] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:23:33.205] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:23:33.400] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:23:34.091] [warning] [resource] Material has no name. Generating unique name: material_2317168256368
+[2026-10-10 23:23:34.231] [warning] [resource] Material has no name. Generating unique name: material_2317168260448
+[2026-10-10 23:23:34.330] [warning] [resource] Material has no name. Generating unique name: material_2317168260688
+[2026-10-10 23:23:34.384] [warning] [resource] Material has no name. Generating unique name: material_2317168136448
+[2026-10-10 23:23:34.435] [warning] [resource] Material has no name. Generating unique name: material_2317168134128
+[2026-10-10 23:23:34.505] [warning] [resource] Material has no name. Generating unique name: material_2317168134288
+[2026-10-10 23:23:34.569] [warning] [resource] Material has no name. Generating unique name: material_2317168135568
+[2026-10-10 23:23:34.646] [warning] [resource] Material has no name. Generating unique name: material_2317168141648
+[2026-10-10 23:23:34.717] [warning] [resource] Material has no name. Generating unique name: material_2317164583584
+[2026-10-10 23:23:34.785] [warning] [resource] Material has no name. Generating unique name: material_2317168137888
+[2026-10-10 23:23:34.857] [warning] [resource] Material has no name. Generating unique name: material_2317164581424
+[2026-10-10 23:23:34.935] [warning] [resource] Material has no name. Generating unique name: material_2317164582064
+[2026-10-10 23:23:35.035] [warning] [resource] Material has no name. Generating unique name: material_2317168141328
+[2026-10-10 23:23:35.102] [warning] [resource] Material has no name. Generating unique name: material_2317164588544
+[2026-10-10 23:23:35.171] [warning] [resource] Material has no name. Generating unique name: material_2317168145808
+[2026-10-10 23:23:35.262] [warning] [resource] Material has no name. Generating unique name: material_2317168144928
+[2026-10-10 23:23:35.339] [warning] [resource] Material has no name. Generating unique name: material_2317164580464
+[2026-10-10 23:23:35.426] [warning] [resource] Material has no name. Generating unique name: material_2317168211808
+[2026-10-10 23:23:35.512] [warning] [resource] Material has no name. Generating unique name: material_2317164581024
+[2026-10-10 23:23:35.592] [warning] [resource] Material has no name. Generating unique name: material_2317168141408
+[2026-10-10 23:23:35.665] [warning] [resource] Material has no name. Generating unique name: material_2317164578384
+[2026-10-10 23:23:35.751] [warning] [resource] Material has no name. Generating unique name: material_2317168145008
+[2026-10-10 23:23:35.829] [warning] [resource] Material has no name. Generating unique name: material_2317164588144
+[2026-10-10 23:23:35.925] [warning] [resource] Material has no name. Generating unique name: material_2317164585664
+[2026-10-10 23:23:35.997] [warning] [resource] Material has no name. Generating unique name: material_2317168145648
+[2026-10-10 23:23:35.999] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:23:36.939] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:23:36.941] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:23:37.082] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:23:37.082] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:23:37.082] [info] [engine] Creating test scene
+[2026-10-10 23:23:37.082] [info] [engine] Initializing scene
+[2026-10-10 23:23:37.082] [info] [engine] Initializing current scene...
+[2026-10-10 23:23:37.134] [info] [engine] Scene initialization complete
+[2026-10-10 23:23:37.134] [info] [engine] Entering main loop
+[2026-10-10 23:23:39.817] [info] [engine] Shutting down
+[2026-10-10 23:23:39.817] [info] [engine] Shutting down current scene...
+[2026-10-10 23:23:39.821] [info] [engine] Performing final shutdown...
+[2026-10-10 23:23:39.828] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 23:23:39.847] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 23:23:39.847] [info] [engine] Shutdown complete
+[2026-10-10 23:23:39.847] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:39.847] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:41.251] [info] [engine] Logging system initialized
+[2026-10-10 23:23:41.251] [info] [engine] Starting application
+[2026-10-10 23:23:41.252] [info] [engine] Initializing engine systems
+[2026-10-10 23:23:41.252] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:23:41.372] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:23:41.373] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:23:41.373] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:23:41.374] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:23:41.374] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:23:41.375] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:23:41.375] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:23:41.376] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:23:41.377] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:23:41.377] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:23:41.378] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:23:41.378] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:23:41.379] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:23:41.379] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:23:41.380] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:23:41.381] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:23:41.381] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:23:41.382] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:23:41.382] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:23:41.382] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:23:41.630] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:23:41.826] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:23:42.516] [warning] [resource] Material has no name. Generating unique name: material_2622498823520
+[2026-10-10 23:23:42.657] [warning] [resource] Material has no name. Generating unique name: material_2622498825760
+[2026-10-10 23:23:42.757] [warning] [resource] Material has no name. Generating unique name: material_2622498825040
+[2026-10-10 23:23:42.814] [warning] [resource] Material has no name. Generating unique name: material_2622498825200
+[2026-10-10 23:23:42.865] [warning] [resource] Material has no name. Generating unique name: material_2622498829280
+[2026-10-10 23:23:42.934] [warning] [resource] Material has no name. Generating unique name: material_2622498829520
+[2026-10-10 23:23:43.000] [warning] [resource] Material has no name. Generating unique name: material_2622498829680
+[2026-10-10 23:23:43.079] [warning] [resource] Material has no name. Generating unique name: material_2622498703040
+[2026-10-10 23:23:43.151] [warning] [resource] Material has no name. Generating unique name: material_2622495006480
+[2026-10-10 23:23:43.218] [warning] [resource] Material has no name. Generating unique name: material_2622498704800
+[2026-10-10 23:23:43.290] [warning] [resource] Material has no name. Generating unique name: material_2622495000560
+[2026-10-10 23:23:43.369] [warning] [resource] Material has no name. Generating unique name: material_2622495008880
+[2026-10-10 23:23:43.468] [warning] [resource] Material has no name. Generating unique name: material_2622498701920
+[2026-10-10 23:23:43.537] [warning] [resource] Material has no name. Generating unique name: material_2622495013200
+[2026-10-10 23:23:43.606] [warning] [resource] Material has no name. Generating unique name: material_2622498711520
+[2026-10-10 23:23:43.694] [warning] [resource] Material has no name. Generating unique name: material_2622498710240
+[2026-10-10 23:23:43.771] [warning] [resource] Material has no name. Generating unique name: material_2622495000640
+[2026-10-10 23:23:43.858] [warning] [resource] Material has no name. Generating unique name: material_2622498777520
+[2026-10-10 23:23:43.945] [warning] [resource] Material has no name. Generating unique name: material_2622495002560
+[2026-10-10 23:23:44.030] [warning] [resource] Material has no name. Generating unique name: material_2622498705360
+[2026-10-10 23:23:44.108] [warning] [resource] Material has no name. Generating unique name: material_2622495003360
+[2026-10-10 23:23:44.204] [warning] [resource] Material has no name. Generating unique name: material_2622498709760
+[2026-10-10 23:23:44.285] [warning] [resource] Material has no name. Generating unique name: material_2622495010880
+[2026-10-10 23:23:44.384] [warning] [resource] Material has no name. Generating unique name: material_2622495004800
+[2026-10-10 23:23:44.457] [warning] [resource] Material has no name. Generating unique name: material_2622498708240
+[2026-10-10 23:23:44.468] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:23:44.527] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:23:44.531] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:23:44.671] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:23:44.672] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:23:44.676] [info] [engine] Creating test scene
+[2026-10-10 23:23:44.687] [info] [engine] Initializing scene
+[2026-10-10 23:23:44.688] [info] [engine] Initializing current scene...
+[2026-10-10 23:23:44.740] [info] [engine] Scene initialization complete
+[2026-10-10 23:23:44.750] [info] [engine] Entering main loop
+[2026-10-10 23:23:56.108] [info] [engine] Shutting down
+[2026-10-10 23:23:56.108] [info] [engine] Shutting down current scene...
+[2026-10-10 23:23:56.111] [info] [engine] Performing final shutdown...
+[2026-10-10 23:23:56.115] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 23:23:56.132] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 23:23:56.132] [info] [engine] Shutdown complete
+[2026-10-10 23:23:56.132] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:56.132] [info] [engine] Shutting down logging system
+[2026-10-10 23:23:57.310] [info] [engine] Logging system initialized
+[2026-10-10 23:23:57.310] [info] [engine] Starting application
+[2026-10-10 23:23:57.311] [info] [engine] Initializing engine systems
+[2026-10-10 23:23:57.311] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:23:57.459] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:23:57.459] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:23:57.460] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:23:57.460] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:23:57.461] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:23:57.461] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:23:57.462] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:23:57.462] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:23:57.463] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:23:57.464] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:23:57.464] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:23:57.465] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:23:57.466] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:23:57.467] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:23:57.468] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:23:57.469] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:23:57.470] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:23:57.471] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:23:57.471] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:23:57.472] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:23:57.721] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:23:57.918] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:23:58.609] [warning] [resource] Material has no name. Generating unique name: material_1251043281888
+[2026-10-10 23:23:58.642] [warning] [resource] Material has no name. Generating unique name: material_1251043278368
+[2026-10-10 23:23:58.720] [warning] [resource] Material has no name. Generating unique name: material_1251043284048
+[2026-10-10 23:23:58.775] [warning] [resource] Material has no name. Generating unique name: material_1251043286048
+[2026-10-10 23:23:58.826] [warning] [resource] Material has no name. Generating unique name: material_1251043282288
+[2026-10-10 23:23:58.896] [warning] [resource] Material has no name. Generating unique name: material_1251043284448
+[2026-10-10 23:23:58.961] [warning] [resource] Material has no name. Generating unique name: material_1251043288448
+[2026-10-10 23:23:59.039] [warning] [resource] Material has no name. Generating unique name: material_1251043289008
+[2026-10-10 23:23:59.110] [warning] [resource] Material has no name. Generating unique name: material_1251043178128
+[2026-10-10 23:23:59.177] [warning] [resource] Material has no name. Generating unique name: material_1251043287568
+[2026-10-10 23:23:59.249] [warning] [resource] Material has no name. Generating unique name: material_1251043174128
+[2026-10-10 23:23:59.327] [warning] [resource] Material has no name. Generating unique name: material_1251043177408
+[2026-10-10 23:23:59.427] [warning] [resource] Material has no name. Generating unique name: material_1251043291408
+[2026-10-10 23:23:59.495] [warning] [resource] Material has no name. Generating unique name: material_1251043178928
+[2026-10-10 23:23:59.562] [warning] [resource] Material has no name. Generating unique name: material_1251043166768
+[2026-10-10 23:23:59.649] [warning] [resource] Material has no name. Generating unique name: material_1251043294448
+[2026-10-10 23:23:59.726] [warning] [resource] Material has no name. Generating unique name: material_1251043169728
+[2026-10-10 23:23:59.813] [warning] [resource] Material has no name. Generating unique name: material_1251043165328
+[2026-10-10 23:23:59.898] [warning] [resource] Material has no name. Generating unique name: material_1251043171568
+[2026-10-10 23:23:59.980] [warning] [resource] Material has no name. Generating unique name: material_1251043292448
+[2026-10-10 23:24:00.052] [warning] [resource] Material has no name. Generating unique name: material_1251043170928
+[2026-10-10 23:24:00.140] [warning] [resource] Material has no name. Generating unique name: material_1251043167088
+[2026-10-10 23:24:00.218] [warning] [resource] Material has no name. Generating unique name: material_1251043254208
+[2026-10-10 23:24:00.313] [warning] [resource] Material has no name. Generating unique name: material_1251043177968
+[2026-10-10 23:24:00.384] [warning] [resource] Material has no name. Generating unique name: material_1251043166208
+[2026-10-10 23:24:00.385] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:24:00.431] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:24:00.435] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:24:00.540] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:24:00.541] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:24:00.541] [info] [engine] Creating test scene
+[2026-10-10 23:24:00.541] [info] [engine] Initializing scene
+[2026-10-10 23:24:00.541] [info] [engine] Initializing current scene...
+[2026-10-10 23:24:00.593] [info] [engine] Scene initialization complete
+[2026-10-10 23:24:00.593] [info] [engine] Entering main loop
+[2026-10-10 23:24:05.422] [info] [engine] Shutting down
+[2026-10-10 23:24:05.422] [info] [engine] Shutting down current scene...
+[2026-10-10 23:24:05.426] [info] [engine] Performing final shutdown...
+[2026-10-10 23:24:05.430] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 23:24:05.445] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 23:24:05.445] [info] [engine] Shutdown complete
+[2026-10-10 23:24:05.445] [info] [engine] Shutting down logging system
+[2026-10-10 23:24:05.446] [info] [engine] Shutting down logging system
+[2026-10-10 23:24:39.202] [info] [engine] Logging system initialized
+[2026-10-10 23:24:39.203] [info] [engine] Starting application
+[2026-10-10 23:24:39.203] [info] [engine] Initializing engine systems
+[2026-10-10 23:24:39.203] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:24:39.380] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:24:39.381] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:24:39.381] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:24:39.381] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:24:39.382] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:24:39.382] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:24:39.383] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:24:39.384] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:24:39.384] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:24:39.385] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:24:39.385] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:24:39.386] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:24:39.386] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:24:39.387] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:24:39.387] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:24:39.388] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:24:39.389] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:24:39.389] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:24:39.389] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:24:39.390] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:24:39.641] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:24:39.838] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:24:40.530] [warning] [resource] Material has no name. Generating unique name: material_2168647349616
+[2026-10-10 23:24:40.670] [warning] [resource] Material has no name. Generating unique name: material_2168647352176
+[2026-10-10 23:24:40.768] [warning] [resource] Material has no name. Generating unique name: material_2168647353216
+[2026-10-10 23:24:40.824] [warning] [resource] Material has no name. Generating unique name: material_2168647355696
+[2026-10-10 23:24:40.875] [warning] [resource] Material has no name. Generating unique name: material_2168647358816
+[2026-10-10 23:24:40.945] [warning] [resource] Material has no name. Generating unique name: material_2168647358496
+[2026-10-10 23:24:41.010] [warning] [resource] Material has no name. Generating unique name: material_2168647359296
+[2026-10-10 23:24:41.089] [warning] [resource] Material has no name. Generating unique name: material_2168647228736
+[2026-10-10 23:24:41.161] [warning] [resource] Material has no name. Generating unique name: material_2168647681856
+[2026-10-10 23:24:41.228] [warning] [resource] Material has no name. Generating unique name: material_2168647228016
+[2026-10-10 23:24:41.302] [warning] [resource] Material has no name. Generating unique name: material_2168647237136
+[2026-10-10 23:24:41.380] [warning] [resource] Material has no name. Generating unique name: material_2168647683056
+[2026-10-10 23:24:41.480] [warning] [resource] Material has no name. Generating unique name: material_2168647230656
+[2026-10-10 23:24:41.548] [warning] [resource] Material has no name. Generating unique name: material_2168647684656
+[2026-10-10 23:24:41.617] [warning] [resource] Material has no name. Generating unique name: material_2168647232496
+[2026-10-10 23:24:41.704] [warning] [resource] Material has no name. Generating unique name: material_2168647235376
+[2026-10-10 23:24:41.781] [warning] [resource] Material has no name. Generating unique name: material_2168647237216
+[2026-10-10 23:24:41.867] [warning] [resource] Material has no name. Generating unique name: material_2168647237856
+[2026-10-10 23:24:41.953] [warning] [resource] Material has no name. Generating unique name: material_2168647236416
+[2026-10-10 23:24:42.036] [warning] [resource] Material has no name. Generating unique name: material_2168647229056
+[2026-10-10 23:24:42.108] [warning] [resource] Material has no name. Generating unique name: material_2168647295136
+[2026-10-10 23:24:42.194] [warning] [resource] Material has no name. Generating unique name: material_2168647234256
+[2026-10-10 23:24:42.273] [warning] [resource] Material has no name. Generating unique name: material_2168647687776
+[2026-10-10 23:24:42.369] [warning] [resource] Material has no name. Generating unique name: material_2168647683136
+[2026-10-10 23:24:42.443] [warning] [resource] Material has no name. Generating unique name: material_2168647233776
+[2026-10-10 23:24:42.444] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:24:43.387] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:24:43.389] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:24:43.522] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:24:43.522] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:24:43.522] [info] [engine] Creating test scene
+[2026-10-10 23:24:43.523] [info] [engine] Initializing scene
+[2026-10-10 23:24:43.523] [info] [engine] Initializing current scene...
+[2026-10-10 23:24:43.577] [info] [engine] Scene initialization complete
+[2026-10-10 23:24:43.577] [info] [engine] Entering main loop
+[2026-10-10 23:24:46.575] [info] [engine] Shutting down
+[2026-10-10 23:24:46.576] [info] [engine] Shutting down current scene...
+[2026-10-10 23:24:46.579] [info] [engine] Performing final shutdown...
+[2026-10-10 23:24:46.586] [info] [graphics] Shutting down OpenGL...
+[2026-10-10 23:24:46.603] [info] [graphics] OpenGL shutdown complete
+[2026-10-10 23:24:46.603] [info] [engine] Shutdown complete
+[2026-10-10 23:24:46.603] [info] [engine] Shutting down logging system
+[2026-10-10 23:24:46.603] [info] [engine] Shutting down logging system
+[2026-10-10 23:45:06.578] [info] [engine] Logging system initialized
+[2026-10-10 23:45:06.578] [info] [engine] Starting application
+[2026-10-10 23:45:06.578] [info] [engine] Initializing engine systems
+[2026-10-10 23:45:06.578] [info] [graphics] Initializing OpenGL...
+[2026-10-10 23:45:06.715] [info] [graphics] OpenGL initialized successfully
+[2026-10-10 23:45:06.715] [info] [engine] OpenGL initialized successfully
+[2026-10-10 23:45:06.715] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-10 23:45:06.716] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-10 23:45:06.716] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-10 23:45:06.716] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-10 23:45:06.717] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-10 23:45:06.755] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-10 23:45:06.756] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-10 23:45:06.756] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-10 23:45:06.757] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-10 23:45:06.757] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-10 23:45:06.758] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-10 23:45:06.758] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-10 23:45:06.758] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-10 23:45:06.810] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-10 23:45:06.810] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-10 23:45:06.810] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-10 23:45:06.811] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-10 23:45:06.811] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-10 23:45:07.063] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-10 23:45:07.263] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-10 23:45:07.968] [warning] [resource] Material has no name. Generating unique name: material_2740433419024
+[2026-10-10 23:45:08.001] [warning] [resource] Material has no name. Generating unique name: material_2740433417184
+[2026-10-10 23:45:08.082] [warning] [resource] Material has no name. Generating unique name: material_2740433417344
+[2026-10-10 23:45:08.138] [warning] [resource] Material has no name. Generating unique name: material_2740433422144
+[2026-10-10 23:45:08.190] [warning] [resource] Material has no name. Generating unique name: material_2740433422624
+[2026-10-10 23:45:08.261] [warning] [resource] Material has no name. Generating unique name: material_2740433424224
+[2026-10-10 23:45:08.327] [warning] [resource] Material has no name. Generating unique name: material_2740433427744
+[2026-10-10 23:45:08.405] [warning] [resource] Material has no name. Generating unique name: material_2740433428224
+[2026-10-10 23:45:08.477] [warning] [resource] Material has no name. Generating unique name: material_2740437403472
+[2026-10-10 23:45:08.546] [warning] [resource] Material has no name. Generating unique name: material_2740433429184
+[2026-10-10 23:45:08.620] [warning] [resource] Material has no name. Generating unique name: material_2740433304784
+[2026-10-10 23:45:08.699] [warning] [resource] Material has no name. Generating unique name: material_2740437404752
+[2026-10-10 23:45:08.802] [warning] [resource] Material has no name. Generating unique name: material_2740433427584
+[2026-10-10 23:45:08.871] [warning] [resource] Material has no name. Generating unique name: material_2740437403152
+[2026-10-10 23:45:08.941] [warning] [resource] Material has no name. Generating unique name: material_2740433436224
+[2026-10-10 23:45:09.029] [warning] [resource] Material has no name. Generating unique name: material_2740433432144
+[2026-10-10 23:45:09.108] [warning] [resource] Material has no name. Generating unique name: material_2740433304064
+[2026-10-10 23:45:09.196] [warning] [resource] Material has no name. Generating unique name: material_2740433304304
+[2026-10-10 23:45:09.283] [warning] [resource] Material has no name. Generating unique name: material_2740433303904
+[2026-10-10 23:45:09.366] [warning] [resource] Material has no name. Generating unique name: material_2740433431504
+[2026-10-10 23:45:09.439] [warning] [resource] Material has no name. Generating unique name: material_2740433375504
+[2026-10-10 23:45:09.529] [warning] [resource] Material has no name. Generating unique name: material_2740433430784
+[2026-10-10 23:45:09.610] [warning] [resource] Material has no name. Generating unique name: material_2740437408112
+[2026-10-10 23:45:09.711] [warning] [resource] Material has no name. Generating unique name: material_2740437403552
+[2026-10-10 23:45:09.784] [warning] [resource] Material has no name. Generating unique name: material_2740433432544
+[2026-10-10 23:45:09.785] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-10 23:45:09.833] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-10 23:45:09.834] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-10 23:45:09.939] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-10 23:45:09.939] [info] [engine] Graphics resources loaded successfully
+[2026-10-10 23:45:09.939] [info] [engine] Creating test scene
+[2026-10-10 23:45:09.939] [info] [engine] Initializing scene
+[2026-10-10 23:45:09.939] [info] [engine] Initializing current scene...
+[2026-10-10 23:45:09.993] [info] [engine] Scene initialization complete
+[2026-10-10 23:45:09.994] [info] [engine] Entering main loop
+[2026-10-11 00:26:08.650] [info] [engine] Shutting down
+[2026-10-11 00:26:08.650] [info] [engine] Shutting down current scene...
+[2026-10-11 00:26:08.653] [info] [engine] Performing final shutdown...
+[2026-10-11 00:26:08.657] [info] [graphics] Shutting down OpenGL...
+[2026-10-11 00:26:08.676] [info] [graphics] OpenGL shutdown complete
+[2026-10-11 00:26:08.676] [info] [engine] Shutdown complete
+[2026-10-11 00:26:08.676] [info] [engine] Shutting down logging system
+[2026-10-11 00:26:08.676] [info] [engine] Shutting down logging system
+[2026-10-11 00:26:47.828] [info] [engine] Logging system initialized
+[2026-10-11 00:26:47.829] [info] [engine] Starting application
+[2026-10-11 00:26:47.829] [info] [engine] Initializing engine systems
+[2026-10-11 00:26:47.829] [info] [graphics] Initializing OpenGL...
+[2026-10-11 00:26:48.017] [info] [graphics] OpenGL initialized successfully
+[2026-10-11 00:26:48.017] [info] [engine] OpenGL initialized successfully
+[2026-10-11 00:26:48.018] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-11 00:26:48.018] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-11 00:26:48.019] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-11 00:26:48.019] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-11 00:26:48.020] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-11 00:26:48.021] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-11 00:26:48.022] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-11 00:26:48.022] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-11 00:26:48.023] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-11 00:26:48.023] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-11 00:26:48.024] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-11 00:26:48.024] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-11 00:26:48.025] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-11 00:26:48.026] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-11 00:26:48.027] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-11 00:26:48.028] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-11 00:26:48.028] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-11 00:26:48.029] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-11 00:26:48.282] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-11 00:26:48.483] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-11 00:26:49.178] [warning] [resource] Material has no name. Generating unique name: material_1585159092400
+[2026-10-11 00:26:49.211] [warning] [resource] Material has no name. Generating unique name: material_1585159094720
+[2026-10-11 00:26:49.290] [warning] [resource] Material has no name. Generating unique name: material_1585159096000
+[2026-10-11 00:26:49.346] [warning] [resource] Material has no name. Generating unique name: material_1585159094640
+[2026-10-11 00:26:49.398] [warning] [resource] Material has no name. Generating unique name: material_1585159096960
+[2026-10-11 00:26:49.468] [warning] [resource] Material has no name. Generating unique name: material_1585159099840
+[2026-10-11 00:26:49.534] [warning] [resource] Material has no name. Generating unique name: material_1585159099280
+[2026-10-11 00:26:49.612] [warning] [resource] Material has no name. Generating unique name: material_1585159103680
+[2026-10-11 00:26:49.685] [warning] [resource] Material has no name. Generating unique name: material_1585148439856
+[2026-10-11 00:26:49.753] [warning] [resource] Material has no name. Generating unique name: material_1585159101040
+[2026-10-11 00:26:49.827] [warning] [resource] Material has no name. Generating unique name: material_1585158980880
+[2026-10-11 00:26:49.905] [warning] [resource] Material has no name. Generating unique name: material_1585148440336
+[2026-10-11 00:26:50.006] [warning] [resource] Material has no name. Generating unique name: material_1585159106160
+[2026-10-11 00:26:50.075] [warning] [resource] Material has no name. Generating unique name: material_1585148443536
+[2026-10-11 00:26:50.144] [warning] [resource] Material has no name. Generating unique name: material_1585158977280
+[2026-10-11 00:26:50.232] [warning] [resource] Material has no name. Generating unique name: material_1585159107760
+[2026-10-11 00:26:50.310] [warning] [resource] Material has no name. Generating unique name: material_1585158976720
+[2026-10-11 00:26:50.397] [warning] [resource] Material has no name. Generating unique name: material_1585158980560
+[2026-10-11 00:26:50.484] [warning] [resource] Material has no name. Generating unique name: material_1585159085600
+[2026-10-11 00:26:50.570] [warning] [resource] Material has no name. Generating unique name: material_1585159104640
+[2026-10-11 00:26:50.644] [warning] [resource] Material has no name. Generating unique name: material_1585148440816
+[2026-10-11 00:26:50.735] [warning] [resource] Material has no name. Generating unique name: material_1585159109680
+[2026-10-11 00:26:50.814] [warning] [resource] Material has no name. Generating unique name: material_1585148448016
+[2026-10-11 00:26:50.913] [warning] [resource] Material has no name. Generating unique name: material_1585148445376
+[2026-10-11 00:26:50.989] [warning] [resource] Material has no name. Generating unique name: material_1585159107520
+[2026-10-11 00:26:50.991] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-11 00:26:51.041] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-11 00:26:51.043] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-11 00:26:51.137] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-11 00:26:51.137] [info] [engine] Graphics resources loaded successfully
+[2026-10-11 00:26:51.137] [info] [engine] Creating test scene
+[2026-10-11 00:26:51.137] [info] [engine] Initializing scene
+[2026-10-11 00:26:51.138] [info] [engine] Initializing current scene...
+[2026-10-11 00:26:51.190] [info] [engine] Scene initialization complete
+[2026-10-11 00:26:51.191] [info] [engine] Entering main loop
+[2026-10-11 00:26:54.394] [info] [engine] Shutting down
+[2026-10-11 00:26:54.394] [info] [engine] Shutting down current scene...
+[2026-10-11 00:26:54.398] [info] [engine] Performing final shutdown...
+[2026-10-11 00:26:54.402] [info] [graphics] Shutting down OpenGL...
+[2026-10-11 00:26:54.420] [info] [graphics] OpenGL shutdown complete
+[2026-10-11 00:26:54.420] [info] [engine] Shutdown complete
+[2026-10-11 00:26:54.420] [info] [engine] Shutting down logging system
+[2026-10-11 00:26:54.420] [info] [engine] Shutting down logging system
+[2026-10-11 00:35:58.958] [info] [engine] Logging system initialized
+[2026-10-11 00:35:58.959] [info] [engine] Starting application
+[2026-10-11 00:35:58.959] [info] [engine] Initializing engine systems
+[2026-10-11 00:35:58.959] [info] [graphics] Initializing OpenGL...
+[2026-10-11 00:35:59.096] [info] [graphics] OpenGL initialized successfully
+[2026-10-11 00:35:59.096] [info] [engine] OpenGL initialized successfully
+[2026-10-11 00:35:59.097] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-11 00:35:59.097] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-11 00:35:59.097] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-11 00:35:59.098] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-11 00:35:59.098] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-11 00:35:59.099] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-11 00:35:59.099] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-11 00:35:59.100] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-11 00:35:59.100] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-11 00:35:59.101] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-11 00:35:59.101] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-11 00:35:59.101] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-11 00:35:59.102] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-11 00:35:59.103] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-11 00:35:59.103] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-11 00:35:59.103] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-11 00:35:59.104] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-11 00:35:59.104] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-11 00:35:59.353] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-11 00:35:59.548] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-11 00:36:00.236] [warning] [resource] Material has no name. Generating unique name: material_2504267943504
+[2026-10-11 00:36:00.378] [warning] [resource] Material has no name. Generating unique name: material_2504267944384
+[2026-10-11 00:36:00.477] [warning] [resource] Material has no name. Generating unique name: material_2504267943584
+[2026-10-11 00:36:00.534] [warning] [resource] Material has no name. Generating unique name: material_2504267943664
+[2026-10-11 00:36:00.585] [warning] [resource] Material has no name. Generating unique name: material_2504267948544
+[2026-10-11 00:36:00.655] [warning] [resource] Material has no name. Generating unique name: material_2504267946624
+[2026-10-11 00:36:00.721] [warning] [resource] Material has no name. Generating unique name: material_2504267945744
+[2026-10-11 00:36:00.799] [warning] [resource] Material has no name. Generating unique name: material_2504267951424
+[2026-10-11 00:36:00.870] [warning] [resource] Material has no name. Generating unique name: material_2504267971104
+[2026-10-11 00:36:00.938] [warning] [resource] Material has no name. Generating unique name: material_2504267955424
+[2026-10-11 00:36:01.011] [warning] [resource] Material has no name. Generating unique name: material_2504267961744
+[2026-10-11 00:36:01.089] [warning] [resource] Material has no name. Generating unique name: material_2504267970784
+[2026-10-11 00:36:01.190] [warning] [resource] Material has no name. Generating unique name: material_2504267951184
+[2026-10-11 00:36:01.259] [warning] [resource] Material has no name. Generating unique name: material_2504267972384
+[2026-10-11 00:36:01.328] [warning] [resource] Material has no name. Generating unique name: material_2504267956704
+[2026-10-11 00:36:01.416] [warning] [resource] Material has no name. Generating unique name: material_2504267958384
+[2026-10-11 00:36:01.492] [warning] [resource] Material has no name. Generating unique name: material_2504267962304
+[2026-10-11 00:36:01.579] [warning] [resource] Material has no name. Generating unique name: material_2504267964704
+[2026-10-11 00:36:01.666] [warning] [resource] Material has no name. Generating unique name: material_2504267961904
+[2026-10-11 00:36:01.748] [warning] [resource] Material has no name. Generating unique name: material_2504267955264
+[2026-10-11 00:36:01.821] [warning] [resource] Material has no name. Generating unique name: material_2504267969184
+[2026-10-11 00:36:01.909] [warning] [resource] Material has no name. Generating unique name: material_2504267956464
+[2026-10-11 00:36:01.989] [warning] [resource] Material has no name. Generating unique name: material_2504267975584
+[2026-10-11 00:36:02.086] [warning] [resource] Material has no name. Generating unique name: material_2504267969104
+[2026-10-11 00:36:02.159] [warning] [resource] Material has no name. Generating unique name: material_2504267958864
+[2026-10-11 00:36:02.160] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-11 00:36:03.121] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-11 00:36:03.122] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-11 00:36:03.225] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-11 00:36:03.225] [info] [engine] Graphics resources loaded successfully
+[2026-10-11 00:36:03.225] [info] [engine] Creating test scene
+[2026-10-11 00:36:03.225] [info] [engine] Initializing scene
+[2026-10-11 00:36:03.225] [info] [engine] Initializing current scene...
+[2026-10-11 00:36:03.279] [info] [engine] Scene initialization complete
+[2026-10-11 00:36:03.279] [info] [engine] Entering main loop
+[2026-10-11 00:36:10.646] [info] [engine] Shutting down
+[2026-10-11 00:36:10.646] [info] [engine] Shutting down current scene...
+[2026-10-11 00:36:10.649] [info] [engine] Performing final shutdown...
+[2026-10-11 00:36:10.655] [info] [graphics] Shutting down OpenGL...
+[2026-10-11 00:36:10.669] [info] [graphics] OpenGL shutdown complete
+[2026-10-11 00:36:10.669] [info] [engine] Shutdown complete
+[2026-10-11 00:36:10.670] [info] [engine] Shutting down logging system
+[2026-10-11 00:36:10.670] [info] [engine] Shutting down logging system
+[2026-10-11 02:02:33.400] [info] [engine] Logging system initialized
+[2026-10-11 02:02:33.400] [info] [engine] Starting application
+[2026-10-11 02:02:33.400] [info] [engine] Initializing engine systems
+[2026-10-11 02:02:33.400] [info] [graphics] Initializing OpenGL...
+[2026-10-11 02:02:33.561] [info] [graphics] OpenGL initialized successfully
+[2026-10-11 02:02:33.561] [info] [engine] OpenGL initialized successfully
+[2026-10-11 02:02:33.562] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-11 02:02:33.562] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-11 02:02:33.563] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-11 02:02:33.564] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-11 02:02:33.564] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-11 02:02:33.565] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-11 02:02:33.566] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-11 02:02:33.567] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-11 02:02:33.567] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-11 02:02:33.568] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-11 02:02:33.569] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-11 02:02:33.569] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-11 02:02:33.570] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-11 02:02:33.571] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-11 02:02:33.571] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-11 02:02:33.572] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-11 02:02:33.573] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-11 02:02:33.573] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-11 02:02:33.828] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-11 02:02:34.024] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-11 02:02:34.718] [warning] [resource] Material has no name. Generating unique name: material_2517132159904
+[2026-10-11 02:02:34.861] [warning] [resource] Material has no name. Generating unique name: material_2517132155504
+[2026-10-11 02:02:34.961] [warning] [resource] Material has no name. Generating unique name: material_2517132163584
+[2026-10-11 02:02:35.018] [warning] [resource] Material has no name. Generating unique name: material_2517132162464
+[2026-10-11 02:02:35.070] [warning] [resource] Material has no name. Generating unique name: material_2517132161424
+[2026-10-11 02:02:35.140] [warning] [resource] Material has no name. Generating unique name: material_2517132163264
+[2026-10-11 02:02:35.207] [warning] [resource] Material has no name. Generating unique name: material_2517132167744
+[2026-10-11 02:02:35.285] [warning] [resource] Material has no name. Generating unique name: material_2517132165904
+[2026-10-11 02:02:35.358] [warning] [resource] Material has no name. Generating unique name: material_2517127256800
+[2026-10-11 02:02:35.428] [warning] [resource] Material has no name. Generating unique name: material_2517132169584
+[2026-10-11 02:02:35.502] [warning] [resource] Material has no name. Generating unique name: material_2517127253360
+[2026-10-11 02:02:35.579] [warning] [resource] Material has no name. Generating unique name: material_2517127254320
+[2026-10-11 02:02:35.679] [warning] [resource] Material has no name. Generating unique name: material_2517132167584
+[2026-10-11 02:02:35.747] [warning] [resource] Material has no name. Generating unique name: material_2517127258240
+[2026-10-11 02:02:35.816] [warning] [resource] Material has no name. Generating unique name: material_2517132175824
+[2026-10-11 02:02:35.905] [warning] [resource] Material has no name. Generating unique name: material_2517132174944
+[2026-10-11 02:02:35.983] [warning] [resource] Material has no name. Generating unique name: material_2517127248640
+[2026-10-11 02:02:36.072] [warning] [resource] Material has no name. Generating unique name: material_2517132103024
+[2026-10-11 02:02:36.157] [warning] [resource] Material has no name. Generating unique name: material_2517127249200
+[2026-10-11 02:02:36.240] [warning] [resource] Material has no name. Generating unique name: material_2517132175024
+[2026-10-11 02:02:36.314] [warning] [resource] Material has no name. Generating unique name: material_2517127252160
+[2026-10-11 02:02:36.402] [warning] [resource] Material has no name. Generating unique name: material_2517132171984
+[2026-10-11 02:02:36.482] [warning] [resource] Material has no name. Generating unique name: material_2517127263040
+[2026-10-11 02:02:36.578] [warning] [resource] Material has no name. Generating unique name: material_2517127256400
+[2026-10-11 02:02:36.650] [warning] [resource] Material has no name. Generating unique name: material_2517132171664
+[2026-10-11 02:02:36.652] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-11 02:02:37.611] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-11 02:02:37.613] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-11 02:02:37.763] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-11 02:02:37.763] [info] [engine] Graphics resources loaded successfully
+[2026-10-11 02:02:37.763] [info] [engine] Creating test scene
+[2026-10-11 02:02:37.763] [info] [engine] Initializing scene
+[2026-10-11 02:02:37.764] [info] [engine] Initializing current scene...
+[2026-10-11 02:02:37.817] [info] [engine] Scene initialization complete
+[2026-10-11 02:02:37.817] [info] [engine] Entering main loop
+[2026-10-11 02:04:11.897] [info] [engine] Shutting down
+[2026-10-11 02:04:11.897] [info] [engine] Shutting down current scene...
+[2026-10-11 02:04:11.901] [info] [engine] Performing final shutdown...
+[2026-10-11 02:04:11.907] [info] [graphics] Shutting down OpenGL...
+[2026-10-11 02:04:11.925] [info] [graphics] OpenGL shutdown complete
+[2026-10-11 02:04:11.925] [info] [engine] Shutdown complete
+[2026-10-11 02:04:11.925] [info] [engine] Shutting down logging system
+[2026-10-11 02:04:11.926] [info] [engine] Shutting down logging system
+[2026-10-11 02:10:30.524] [info] [engine] Logging system initialized
+[2026-10-11 02:10:30.525] [info] [engine] Starting application
+[2026-10-11 02:10:30.525] [info] [engine] Initializing engine systems
+[2026-10-11 02:10:30.525] [info] [graphics] Initializing OpenGL...
+[2026-10-11 02:10:30.695] [info] [graphics] OpenGL initialized successfully
+[2026-10-11 02:10:30.695] [info] [engine] OpenGL initialized successfully
+[2026-10-11 02:10:30.696] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-11 02:10:30.696] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-11 02:10:30.697] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-11 02:10:30.697] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-11 02:10:30.698] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-11 02:10:30.722] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-11 02:10:30.723] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-11 02:10:30.724] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-11 02:10:30.724] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-11 02:10:30.725] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-11 02:10:30.726] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-11 02:10:30.726] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-11 02:10:30.727] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-11 02:10:30.754] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-11 02:10:30.754] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-11 02:10:30.755] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-11 02:10:30.755] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-11 02:10:30.756] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-11 02:10:31.006] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-11 02:10:31.204] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-11 02:10:31.889] [warning] [resource] Material has no name. Generating unique name: material_1385222557792
+[2026-10-11 02:10:31.920] [warning] [resource] Material has no name. Generating unique name: material_1385222557872
+[2026-10-11 02:10:32.000] [warning] [resource] Material has no name. Generating unique name: material_1385222562752
+[2026-10-11 02:10:32.055] [warning] [resource] Material has no name. Generating unique name: material_1385222565152
+[2026-10-11 02:10:32.105] [warning] [resource] Material has no name. Generating unique name: material_1385222561392
+[2026-10-11 02:10:32.174] [warning] [resource] Material has no name. Generating unique name: material_1385222563072
+[2026-10-11 02:10:32.239] [warning] [resource] Material has no name. Generating unique name: material_1385222570512
+[2026-10-11 02:10:32.316] [warning] [resource] Material has no name. Generating unique name: material_1385222570992
+[2026-10-11 02:10:32.388] [warning] [resource] Material has no name. Generating unique name: material_1385225916736
+[2026-10-11 02:10:32.456] [warning] [resource] Material has no name. Generating unique name: material_1385222570832
+[2026-10-11 02:10:32.529] [warning] [resource] Material has no name. Generating unique name: material_1385225903776
+[2026-10-11 02:10:32.608] [warning] [resource] Material has no name. Generating unique name: material_1385225909776
+[2026-10-11 02:10:32.709] [warning] [resource] Material has no name. Generating unique name: material_1385222567472
+[2026-10-11 02:10:32.780] [warning] [resource] Material has no name. Generating unique name: material_1385225914576
+[2026-10-11 02:10:32.849] [warning] [resource] Material has no name. Generating unique name: material_1385225903856
+[2026-10-11 02:10:32.938] [warning] [resource] Material has no name. Generating unique name: material_1385222571632
+[2026-10-11 02:10:33.016] [warning] [resource] Material has no name. Generating unique name: material_1385225912336
+[2026-10-11 02:10:33.103] [warning] [resource] Material has no name. Generating unique name: material_1385225903616
+[2026-10-11 02:10:33.190] [warning] [resource] Material has no name. Generating unique name: material_1385225910416
+[2026-10-11 02:10:33.273] [warning] [resource] Material has no name. Generating unique name: material_1385222574032
+[2026-10-11 02:10:33.346] [warning] [resource] Material has no name. Generating unique name: material_1385225912576
+[2026-10-11 02:10:33.433] [warning] [resource] Material has no name. Generating unique name: material_1385225908016
+[2026-10-11 02:10:33.513] [warning] [resource] Material has no name. Generating unique name: material_1385225916256
+[2026-10-11 02:10:33.611] [warning] [resource] Material has no name. Generating unique name: material_1385225915056
+[2026-10-11 02:10:33.683] [warning] [resource] Material has no name. Generating unique name: material_1385222511872
+[2026-10-11 02:10:33.684] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-11 02:10:34.659] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-11 02:10:34.661] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-11 02:10:34.784] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-11 02:10:34.784] [info] [engine] Graphics resources loaded successfully
+[2026-10-11 02:10:34.784] [info] [engine] Creating test scene
+[2026-10-11 02:10:34.785] [info] [engine] Initializing scene
+[2026-10-11 02:10:34.785] [info] [engine] Initializing current scene...
+[2026-10-11 02:10:34.839] [info] [engine] Scene initialization complete
+[2026-10-11 02:10:34.839] [info] [engine] Entering main loop
+[2026-10-11 02:10:48.130] [info] [engine] Shutting down
+[2026-10-11 02:10:48.130] [info] [engine] Shutting down current scene...
+[2026-10-11 02:10:48.134] [info] [engine] Performing final shutdown...
+[2026-10-11 02:10:48.139] [info] [graphics] Shutting down OpenGL...
+[2026-10-11 02:10:48.158] [info] [graphics] OpenGL shutdown complete
+[2026-10-11 02:10:48.158] [info] [engine] Shutdown complete
+[2026-10-11 02:10:48.158] [info] [engine] Shutting down logging system
+[2026-10-11 02:10:48.158] [info] [engine] Shutting down logging system
+[2026-10-11 02:11:08.318] [info] [engine] Logging system initialized
+[2026-10-11 02:11:08.318] [info] [engine] Starting application
+[2026-10-11 02:11:08.318] [info] [engine] Initializing engine systems
+[2026-10-11 02:11:08.318] [info] [graphics] Initializing OpenGL...
+[2026-10-11 02:11:08.503] [info] [graphics] OpenGL initialized successfully
+[2026-10-11 02:11:08.503] [info] [engine] OpenGL initialized successfully
+[2026-10-11 02:11:08.504] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-10-11 02:11:08.504] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-10-11 02:11:08.505] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-10-11 02:11:08.505] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-10-11 02:11:08.506] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-10-11 02:11:08.506] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-10-11 02:11:08.507] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-10-11 02:11:08.508] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-10-11 02:11:08.508] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-10-11 02:11:08.509] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-10-11 02:11:08.510] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-10-11 02:11:08.510] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-10-11 02:11:08.511] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-10-11 02:11:08.512] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-10-11 02:11:08.512] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-10-11 02:11:08.513] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-10-11 02:11:08.513] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-10-11 02:11:08.514] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-10-11 02:11:08.761] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-10-11 02:11:08.960] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-10-11 02:11:09.629] [warning] [resource] Material has no name. Generating unique name: material_1456478453984
+[2026-10-11 02:11:09.768] [warning] [resource] Material has no name. Generating unique name: material_1456478451264
+[2026-10-11 02:11:09.867] [warning] [resource] Material has no name. Generating unique name: material_1456478455104
+[2026-10-11 02:11:09.931] [warning] [resource] Material has no name. Generating unique name: material_1456478458784
+[2026-10-11 02:11:09.982] [warning] [resource] Material has no name. Generating unique name: material_1456478457904
+[2026-10-11 02:11:10.050] [warning] [resource] Material has no name. Generating unique name: material_1456478459184
+[2026-10-11 02:11:10.116] [warning] [resource] Material has no name. Generating unique name: material_1456478461984
+[2026-10-11 02:11:10.193] [warning] [resource] Material has no name. Generating unique name: material_1456478461184
+[2026-10-11 02:11:10.263] [warning] [resource] Material has no name. Generating unique name: material_1456473583456
+[2026-10-11 02:11:10.331] [warning] [resource] Material has no name. Generating unique name: material_1456478463024
+[2026-10-11 02:11:10.402] [warning] [resource] Material has no name. Generating unique name: material_1456473577856
+[2026-10-11 02:11:10.480] [warning] [resource] Material has no name. Generating unique name: material_1456473586576
+[2026-10-11 02:11:10.579] [warning] [resource] Material has no name. Generating unique name: material_1456478463744
+[2026-10-11 02:11:10.646] [warning] [resource] Material has no name. Generating unique name: material_1456473584736
+[2026-10-11 02:11:10.714] [warning] [resource] Material has no name. Generating unique name: material_1456478334944
+[2026-10-11 02:11:10.801] [warning] [resource] Material has no name. Generating unique name: material_1456478334384
+[2026-10-11 02:11:10.877] [warning] [resource] Material has no name. Generating unique name: material_1456473578416
+[2026-10-11 02:11:10.963] [warning] [resource] Material has no name. Generating unique name: material_1456478394064
+[2026-10-11 02:11:11.048] [warning] [resource] Material has no name. Generating unique name: material_1456473578496
+[2026-10-11 02:11:11.129] [warning] [resource] Material has no name. Generating unique name: material_1456478465264
+[2026-10-11 02:11:11.201] [warning] [resource] Material has no name. Generating unique name: material_1456473579216
+[2026-10-11 02:11:11.286] [warning] [resource] Material has no name. Generating unique name: material_1456478336384
+[2026-10-11 02:11:11.365] [warning] [resource] Material has no name. Generating unique name: material_1456473590496
+[2026-10-11 02:11:11.461] [warning] [resource] Material has no name. Generating unique name: material_1456473584096
+[2026-10-11 02:11:11.535] [warning] [resource] Material has no name. Generating unique name: material_1456478335744
+[2026-10-11 02:11:11.536] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-10-11 02:11:11.581] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-10-11 02:11:11.583] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-10-11 02:11:11.698] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-10-11 02:11:11.698] [info] [engine] Graphics resources loaded successfully
+[2026-10-11 02:11:11.698] [info] [engine] Creating test scene
+[2026-10-11 02:11:11.698] [info] [engine] Initializing scene
+[2026-10-11 02:11:11.698] [info] [engine] Initializing current scene...
+[2026-10-11 02:11:11.752] [info] [engine] Scene initialization complete
+[2026-10-11 02:11:11.752] [info] [engine] Entering main loop
+[2026-10-11 02:11:20.885] [info] [engine] Shutting down
+[2026-10-11 02:11:20.886] [info] [engine] Shutting down current scene...
+[2026-10-11 02:11:20.890] [info] [engine] Performing final shutdown...
+[2026-10-11 02:11:20.893] [info] [graphics] Shutting down OpenGL...
+[2026-10-11 02:11:20.912] [info] [graphics] OpenGL shutdown complete
+[2026-10-11 02:11:20.913] [info] [engine] Shutdown complete
+[2026-10-11 02:11:20.913] [info] [engine] Shutting down logging system
+[2026-10-11 02:11:20.913] [info] [engine] Shutting down logging system
+[2026-12-05 15:09:44.153] [info] [engine] Logging system initialized
+[2026-12-05 15:09:44.153] [info] [engine] Starting application
+[2026-12-05 15:09:44.153] [info] [engine] Initializing engine systems
+[2026-12-05 15:09:44.153] [info] [graphics] Initializing OpenGL...
+[2026-12-05 15:09:44.328] [info] [graphics] OpenGL initialized successfully
+[2026-12-05 15:09:44.329] [info] [engine] OpenGL initialized successfully
+[2026-12-05 15:09:44.367] [info] [graphics] Successfully created shader program (ID: 3) from Shaders/skybox.vert and Shaders/skybox.frag
+[2026-12-05 15:09:44.373] [info] [graphics] Successfully created shader program (ID: 6) from Shaders/shadowmap.vert and Shaders/shadowmap.frag
+[2026-12-05 15:09:44.382] [info] [graphics] Successfully created shader program (ID: 10) with geometry shader
+[2026-12-05 15:09:44.390] [info] [graphics] Successfully created shader program (ID: 13) from Shaders/hdr.vert and Shaders/hdr.frag
+[2026-12-05 15:09:44.405] [info] [graphics] Successfully created shader program (ID: 16) from Shaders/bloomblur.vert and Shaders/bloomblur.frag
+[2026-12-05 15:09:44.423] [info] [graphics] Successfully created shader program (ID: 19) from Shaders/gbuffer.vert and Shaders/gbuffer.frag
+[2026-12-05 15:09:44.464] [info] [graphics] Successfully created shader program (ID: 22) from Shaders/deferred.vert and Shaders/deferred.frag
+[2026-12-05 15:09:44.482] [info] [graphics] Successfully created shader program (ID: 25) from Shaders/ssao.vert and Shaders/ssao.frag
+[2026-12-05 15:09:44.492] [info] [graphics] Successfully created shader program (ID: 28) from Shaders/ssaoblur.vert and Shaders/ssaoblur.frag
+[2026-12-05 15:09:44.509] [info] [graphics] Successfully created shader program (ID: 31) from Shaders/fxaa.vert and Shaders/fxaa.frag
+[2026-12-05 15:09:44.523] [info] [graphics] Successfully created shader program (ID: 34) from Shaders/taa.vert and Shaders/taa.frag
+[2026-12-05 15:09:44.526] [info] [graphics] Successfully created shader program (ID: 37) from Shaders/bloomextract.vert and Shaders/bloomextract.frag
+[2026-12-05 15:09:44.545] [info] [graphics] Successfully created shader program (ID: 40) from Shaders/ssr.vert and Shaders/ssr.frag
+[2026-12-05 15:09:44.595] [info] [graphics] Successfully created shader program (ID: 43) from Shaders/forward.vert and Shaders/forward.frag
+[2026-12-05 15:09:44.604] [info] [graphics] Successfully created shader program (ID: 46) from Shaders/cubemap.vert and Shaders/equirect_to_cubemap.frag
+[2026-12-05 15:09:44.610] [info] [graphics] Successfully created shader program (ID: 49) from Shaders/cubemap.vert and Shaders/irradiance.frag
+[2026-12-05 15:09:44.621] [info] [graphics] Successfully created shader program (ID: 52) from Shaders/cubemap.vert and Shaders/prefilter.frag
+[2026-12-05 15:09:44.628] [info] [graphics] Successfully created shader program (ID: 55) from Shaders/brdf.vert and Shaders/brdf.frag
+[2026-12-05 15:09:44.886] [info] [resource] Using lightmap texture as AO map in material 'Material_MR'
+[2026-12-05 15:09:45.100] [info] [resource] Successfully loaded model 'Helmet' from '../assets/Helmet/DamagedHelmet.gltf'
+[2026-12-05 15:09:45.795] [warning] [resource] Material has no name. Generating unique name: material_1445147902448
+[2026-12-05 15:09:45.937] [warning] [resource] Material has no name. Generating unique name: material_1445147907008
+[2026-12-05 15:09:46.035] [warning] [resource] Material has no name. Generating unique name: material_1445147906208
+[2026-12-05 15:09:46.091] [warning] [resource] Material has no name. Generating unique name: material_1445147908848
+[2026-12-05 15:09:46.142] [warning] [resource] Material has no name. Generating unique name: material_1445147909088
+[2026-12-05 15:09:46.212] [warning] [resource] Material has no name. Generating unique name: material_1445147911008
+[2026-12-05 15:09:46.278] [warning] [resource] Material has no name. Generating unique name: material_1445147914208
+[2026-12-05 15:09:46.356] [warning] [resource] Material has no name. Generating unique name: material_1445147915008
+[2026-12-05 15:09:46.427] [warning] [resource] Material has no name. Generating unique name: material_1445147933568
+[2026-12-05 15:09:46.504] [warning] [resource] Material has no name. Generating unique name: material_1445147920208
+[2026-12-05 15:09:46.578] [warning] [resource] Material has no name. Generating unique name: material_1445147928288
+[2026-12-05 15:09:46.655] [warning] [resource] Material has no name. Generating unique name: material_1445147934208
+[2026-12-05 15:09:46.755] [warning] [resource] Material has no name. Generating unique name: material_1445147916688
+[2026-12-05 15:09:46.824] [warning] [resource] Material has no name. Generating unique name: material_1445147932208
+[2026-12-05 15:09:46.892] [warning] [resource] Material has no name. Generating unique name: material_1445147923488
+[2026-12-05 15:09:46.980] [warning] [resource] Material has no name. Generating unique name: material_1445147917008
+[2026-12-05 15:09:47.058] [warning] [resource] Material has no name. Generating unique name: material_1445147930688
+[2026-12-05 15:09:47.144] [warning] [resource] Material has no name. Generating unique name: material_1445147921488
+[2026-12-05 15:09:47.231] [warning] [resource] Material has no name. Generating unique name: material_1445147929728
+[2026-12-05 15:09:47.313] [warning] [resource] Material has no name. Generating unique name: material_1445147920608
+[2026-12-05 15:09:47.385] [warning] [resource] Material has no name. Generating unique name: material_1445147926368
+[2026-12-05 15:09:47.472] [warning] [resource] Material has no name. Generating unique name: material_1445147921168
+[2026-12-05 15:09:47.551] [warning] [resource] Material has no name. Generating unique name: material_1445147941168
+[2026-12-05 15:09:47.652] [warning] [resource] Material has no name. Generating unique name: material_1445147935408
+[2026-12-05 15:09:47.729] [warning] [resource] Material has no name. Generating unique name: material_1445147925248
+[2026-12-05 15:09:47.731] [info] [resource] Successfully loaded model 'Sponza' from '../assets/Sponza/Sponza.gltf'
+[2026-12-05 15:09:48.765] [info] [resource] Successfully loaded model 'Glass' from '../assets/scene.gltf'
+[2026-12-05 15:09:48.767] [info] [graphics] Creating EnvironmentMap from HDR: ../assets/newport_loft.hdr
+[2026-12-05 15:09:48.889] [info] [resource] Successfully loaded environment map 'default' from '../assets/newport_loft.hdr'
+[2026-12-05 15:09:48.889] [info] [engine] Graphics resources loaded successfully
+[2026-12-05 15:09:48.889] [info] [engine] Creating test scene
+[2026-12-05 15:09:48.889] [info] [engine] Initializing scene
+[2026-12-05 15:09:48.889] [info] [engine] Initializing current scene...
+[2026-12-05 15:09:48.965] [info] [engine] Scene initialization complete
+[2026-12-05 15:09:48.971] [info] [engine] Entering main loop
+[2026-12-05 15:10:16.415] [info] [engine] Shutting down
+[2026-12-05 15:10:16.415] [info] [engine] Shutting down current scene...
+[2026-12-05 15:10:16.419] [info] [engine] Performing final shutdown...
+[2026-12-05 15:10:16.423] [info] [graphics] Shutting down OpenGL...
+[2026-12-05 15:10:16.446] [info] [graphics] OpenGL shutdown complete
+[2026-12-05 15:10:16.446] [info] [engine] Shutdown complete
+[2026-12-05 15:10:16.446] [info] [engine] Shutting down logging system
+[2026-12-05 15:10:16.447] [info] [engine] Shutting down logging system

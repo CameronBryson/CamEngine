@@ -11,7 +11,7 @@
             "program": "${workspaceFolder}/build/Debug/bin/CamEngine.exe",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/build/Debug/bin",  // Change to the executable directory
+            "cwd": "${workspaceFolder}/src"
             "environment": [],
             "console": "externalTerminal",
             "preLaunchTask": "Build Debug"
@@ -23,7 +23,7 @@
             "program": "${workspaceFolder}/build/Release/bin/CamEngine.exe",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/build/Release/bin",  // Change to the executable directory
+            "cwd": "${workspaceFolder}/src"
             "environment": [],
             "console": "externalTerminal",
             "preLaunchTask": "Build Release"

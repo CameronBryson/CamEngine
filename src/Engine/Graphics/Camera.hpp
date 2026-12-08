@@ -100,7 +100,7 @@ public:
 	/**
 	 * @brief Store current matrices as previous matrices for temporal effects
 	 */
-	void storePreviousMatrices();
+	void storePreviousMatrices(const glm::mat4& view, const glm::mat4& projection, const glm::mat4& viewProjection);
 
 	/**
 	 * @brief Test if a sphere is visible within the camera frustum

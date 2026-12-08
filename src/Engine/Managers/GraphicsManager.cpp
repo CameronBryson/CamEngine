@@ -9,6 +9,7 @@
 #include <Material.hpp>
 #include <Texture.hpp>
 #include "Engine/Util/Logging.hpp"
+#include <assimp/GltfMaterial.h>
 
 
 GraphicsManager::~GraphicsManager()
@@ -40,7 +41,7 @@ void GraphicsManager::loadResources()
 	loadModel("../assets/Helmet/DamagedHelmet.gltf", "Helmet");
 	loadModel("../assets/Sponza/Sponza.gltf", "Sponza");
 	loadModel("../assets/scene.gltf", "Glass");
-	loadEnvironmentMap("default", "../assets/night.hdr", equirectCubemapShader, irradianceShader, prefilterShader, brdfShader);
+	loadEnvironmentMap("default", "../assets/newport_loft.hdr", equirectCubemapShader, irradianceShader, prefilterShader, brdfShader);
 
 
 }
@@ -188,7 +189,15 @@ std::shared_ptr<Texture> GraphicsManager::loadTexture(const std::string& path,
 			LOG_TRACE(logging::gResourceLogger, "Texture file '{}' not found via filesystem check. Proceeding with path for Assimp.", path);
 		}
 
-		uniqueKey = canonicalPathStr; // Use canonical (or original if failed/not found) path as key
+		const bool srgb = type != aiTextureType_NORMALS
+			&& type != aiTextureType_HEIGHT
+			&& type != aiTextureType_DISPLACEMENT
+			&& type != aiTextureType_METALNESS
+			&& type != aiTextureType_DIFFUSE_ROUGHNESS
+			&& type != aiTextureType_UNKNOWN
+			&& type != aiTextureType_AMBIENT_OCCLUSION
+			&& type != aiTextureType_LIGHTMAP;
+		uniqueKey = canonicalPathStr + (srgb ? "" : "#linear");
 
 		// Check cache first
 		if (auto it = mTextureMap.find(uniqueKey); it != mTextureMap.end())
@@ -197,7 +206,7 @@ std::shared_ptr<Texture> GraphicsManager::loadTexture(const std::string& path,
 		}
 
 		// Load from file - Texture constructor should log errors
-		auto texture = std::make_shared<Texture>(uniqueKey);
+		auto texture = std::make_shared<Texture>(canonicalPathStr, srgb);
 		// Cache texture even if loading failed internally; renderer handles invalid textures
 		mTextureMap.emplace(uniqueKey, texture);
 		return texture;
@@ -576,14 +585,57 @@ std::shared_ptr<Material> GraphicsManager::loadMaterial(aiMaterial* mat, const s
 	material->setMetalRoughTexture(loadTextureType(aiTextureType_UNKNOWN));
 
 
-	// PBR Textures
+	// glTF stores roughness in G and metallic in B of one texture. Assimp reports
+	// that image as both maps. Sampling R from it makes foliage a mirror.
 	if (!material->getMetalRoughTexture())
 	{
-		material->setMetallicTexture(loadTextureType(aiTextureType_METALNESS));
-		material->setRoughnessTexture(loadTextureType(aiTextureType_DIFFUSE_ROUGHNESS)); // Correct Assimp type for roughness
+		auto metallic = loadTextureType(aiTextureType_METALNESS);
+		auto roughness = loadTextureType(aiTextureType_DIFFUSE_ROUGHNESS);
+		if (metallic && roughness && metallic->getTextureID() == roughness->getTextureID())
+			material->setMetalRoughTexture(metallic);
+		else
+		{
+			if (metallic)
+				material->setMetallicTexture(metallic);
+			if (roughness)
+				material->setRoughnessTexture(roughness);
+		}
 	}
 
 
+
+	aiString alphaModeName;
+	Material::AlphaMode alphaMode = Material::AlphaMode::Opaque;
+	if (aiGetMaterialString(mat, AI_MATKEY_GLTF_ALPHAMODE, &alphaModeName) == AI_SUCCESS)
+	{
+		const std::string mode = alphaModeName.C_Str();
+		if (mode == "BLEND")
+			alphaMode = Material::AlphaMode::Blend;
+		else if (mode == "MASK")
+			alphaMode = Material::AlphaMode::Mask;
+	}
+	else if (material->getOpacity() < 0.999f || material->getOpacityTexture())
+		alphaMode = Material::AlphaMode::Blend;
+	else if (const auto albedoTex = material->getAlbedoTexture(); albedoTex && albedoTex->hasAlpha())
+		alphaMode = Material::AlphaMode::Mask;
+
+	float alphaCutoff = 0.5f;
+	aiGetMaterialFloat(mat, AI_MATKEY_GLTF_ALPHACUTOFF, &alphaCutoff);
+	material->setAlphaMode(alphaMode);
+	material->setAlphaCutoff(alphaCutoff);
+
+	// glTF stores doubleSided as a raw bool, so the integer getter never sees it.
+	const aiMaterialProperty* twoSidedProp = nullptr;
+	if (aiGetMaterialProperty(mat, AI_MATKEY_TWOSIDED, &twoSidedProp) == AI_SUCCESS
+		&& twoSidedProp && twoSidedProp->mData && twoSidedProp->mDataLength > 0)
+	{
+		bool sided = false;
+		if (twoSidedProp->mType == aiPTI_Integer && twoSidedProp->mDataLength >= sizeof(int))
+			sided = *reinterpret_cast<const int*>(twoSidedProp->mData) != 0;
+		else
+			sided = static_cast<unsigned char>(twoSidedProp->mData[0]) != 0;
+		material->setTwoSided(sided);
+	}
 
 	// Store in material map
 	mMaterialMap.emplace(material_name_str, material); // Use the original string key

@@ -131,24 +131,24 @@ void main()
     vec3 currentColor = sampleCurrentFrame(TexCoords);
     vec2 velocity = getVelocity(TexCoords);
     
-    // Step 2: Calculate previous pixel position
+    // Velocity is already a UV delta. Reject history that lands outside the frame.
     vec2 previousTexCoords = TexCoords - velocity;
-    
-    // Step 3: Sample previous frame with this position
-    vec3 historyColor = samplePreviousFrame(previousTexCoords);
-    
-    // Step 4: History color clamping to reduce ghosting
-    vec3 minColor, maxColor;
-    calculateNeighborhoodMinMax(TexCoords, minColor, maxColor);
-    
-    // Clamp history color to the neighborhood bounds
-    historyColor = clamp(historyColor, minColor, maxColor);
-    
-    // Calculate edge strength for adaptive blending
+    bool historyOnScreen = all(greaterThanEqual(previousTexCoords, vec2(0.0))) &&
+                           all(lessThanEqual(previousTexCoords, vec2(1.0)));
+
+    vec3 historyColor = currentColor;
+    if (historyOnScreen) {
+        historyColor = samplePreviousFrame(previousTexCoords);
+
+        vec3 minColor, maxColor;
+        calculateNeighborhoodMinMax(TexCoords, minColor, maxColor);
+        historyColor = clamp(historyColor, minColor, maxColor);
+    }
+
     float edgeStrength = calculateEdgeStrength(TexCoords);
-    
-    // Step 5: Calculate adaptive blend factor based on edge strength
-    float adaptiveBlendFactor = calculateAdaptiveBlendFactor(blendFactor, edgeStrength);
+    float adaptiveBlendFactor = historyOnScreen
+        ? calculateAdaptiveBlendFactor(blendFactor, edgeStrength)
+        : 0.0;
     
     // Step 6: Blend current and history color using adaptive blend factor
     vec3 finalColor = mix(currentColor, historyColor, adaptiveBlendFactor);

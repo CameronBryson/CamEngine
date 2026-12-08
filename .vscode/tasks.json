@@ -17,7 +17,19 @@
             "presentation": {
                 "reveal": "silent"
             },
-            "problemMatcher": "$msCompile"
+            "problemMatcher": "$msCompile",
+            "options": {
+                "env": {
+                    "UseEnv": "true",
+                    "WindowsSdkDir": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\",
+                    "UniversalCRTSdkDir": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\",
+                    "WindowsSDKVersion": "10.0.26100.0\\",
+                    "WindowsTargetPlatformVersion": "10.0.26100.0",
+                    "INCLUDE": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\ucrt;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\um;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\shared;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\include",
+                    "LIB": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Lib\\10.0.26100.0\\ucrt\\x64;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Lib\\10.0.26100.0\\um\\x64;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\lib\\x64",
+                    "PATH": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\bin\\10.0.26100.0\\x64;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64;${env:PATH}"
+                }
+            }
         },
         {
             "label": "Build Release",
@@ -32,7 +44,19 @@
             "presentation": {
                 "reveal": "silent"
             },
-            "problemMatcher": "$msCompile"
+            "problemMatcher": "$msCompile",
+            "options": {
+                "env": {
+                    "UseEnv": "true",
+                    "WindowsSdkDir": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\",
+                    "UniversalCRTSdkDir": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\",
+                    "WindowsSDKVersion": "10.0.26100.0\\",
+                    "WindowsTargetPlatformVersion": "10.0.26100.0",
+                    "INCLUDE": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\ucrt;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\um;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Include\\10.0.26100.0\\shared;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\include",
+                    "LIB": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Lib\\10.0.26100.0\\ucrt\\x64;C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\Lib\\10.0.26100.0\\um\\x64;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\lib\\x64",
+                    "PATH": "C:\\Users\\cam\\AppData\\Local\\winsdk\\sdk\\c\\bin\\10.0.26100.0\\x64;C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.44.35207\\bin\\Hostx64\\x64;${env:PATH}"
+                }
+            }
         },
         {
             "label": "Setup Project",

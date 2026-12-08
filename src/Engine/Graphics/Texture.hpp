@@ -107,7 +107,7 @@ public:
 	Texture(int width, int height, Format format);
 
 	// Load a 2D texture from a file
-	Texture(std::string_view filePath);
+	Texture(std::string_view filePath, bool srgb = true);
 
 	// Create a cubemap texture from an HDR equirectangular map
 	Texture(std::string_view equirectangularMapPath, const std::shared_ptr<Shader>& equirectShader);

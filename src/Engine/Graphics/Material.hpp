@@ -14,6 +14,13 @@ class Shader;
 class Material
 {
 public:
+	enum class AlphaMode
+	{
+		Opaque,
+		Mask,
+		Blend
+	};
+
 	Material();
 	void bind(const Shader& shader) const;
 	void unbind() const;
@@ -28,6 +35,13 @@ public:
 	glm::vec4 getAlbedo() const { return mAlbedo; }
 	void setOpacity(const float value) { mOpacity = value; }
 	float getOpacity() const { return mOpacity; }
+
+	void setAlphaMode(const AlphaMode mode) { mAlphaMode = mode; }
+	AlphaMode getAlphaMode() const { return mAlphaMode; }
+	void setAlphaCutoff(const float cutoff) { mAlphaCutoff = cutoff; }
+	float getAlphaCutoff() const { return mAlphaCutoff; }
+	void setTwoSided(const bool enabled) { mTwoSided = enabled; }
+	bool isTwoSided() const { return mTwoSided; }
 
 	void setMetallic(const float value) { mMetallic = value; }
 	float getMetallic() const { return mMetallic; }
@@ -63,6 +77,9 @@ public:
 private:
 	glm::vec4 mAlbedo = glm::vec4(0.8f, 0.8f, 0.8f, 1.0f);
 	float mOpacity = 1.0f;
+	AlphaMode mAlphaMode = AlphaMode::Opaque;
+	float mAlphaCutoff = 0.5f;
+	bool mTwoSided = false;
 	float mMetallic = 0.0f;
 	float mRoughness = 0.5f;
 	glm::vec3 mEmissiveColor = glm::vec3(0.0f);

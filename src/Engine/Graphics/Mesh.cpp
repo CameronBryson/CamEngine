@@ -5,6 +5,7 @@
 #include "platform.hpp"
 #include "VertexArray.hpp"
 #include "Material.hpp"
+#include "Texture.hpp"
 #include "OpenGLUtil.hpp"
 #include "Vertex.hpp"
 #include "Engine/Util/Logging.hpp"
@@ -80,6 +81,9 @@ void Mesh::draw(const glm::mat4& model) const
 
 	shader->use();
 	shader->setMat4("model", model);
+	const bool twoSided = mMaterial->isTwoSided();
+	if (twoSided)
+		GL_CHECK(glDisable(GL_CULL_FACE));
 	mMaterial->bind(*shader);
 
 	mVertexArray->bind();
@@ -96,6 +100,8 @@ void Mesh::draw(const glm::mat4& model) const
 
 	mVertexArray->unbind();
 	mMaterial->unbind();
+	if (twoSided)
+		GL_CHECK(glEnable(GL_CULL_FACE));
 }
 
 void Mesh::draw(const std::shared_ptr<Shader>& shadowShader, const glm::mat4& model, const bool bindMaterial) const
@@ -122,6 +128,37 @@ void Mesh::draw(const std::shared_ptr<Shader>& shadowShader, const glm::mat4& mo
 	shadowShader->use();
 	shadowShader->setMat4("model", model);
 
+	const bool twoSided = mMaterial && mMaterial->isTwoSided();
+	if (twoSided)
+		GL_CHECK(glDisable(GL_CULL_FACE));
+
+	const bool cutoutShader = glGetUniformLocation(shadowShader->getID(), "useCutout") != -1;
+	const bool cutout = cutoutShader && mMaterial && mMaterial->getAlphaMode() == Material::AlphaMode::Mask && mMaterial->getAlbedoTexture();
+	if (cutoutShader)
+	{
+		shadowShader->setInt("cutoutMap", 0);
+		shadowShader->setFloat("alphaCutoff", cutout ? mMaterial->getAlphaCutoff() : 0.0f);
+		shadowShader->setInt("useCutout", cutout ? 1 : 0);
+		if (mMaterial && mMaterial->getAlbedoTexture())
+			mMaterial->getAlbedoTexture()->bind(0);
+		else
+		{
+			// The sampler has to be complete even when this draw does not cut out.
+			static GLuint white = 0;
+			if (white == 0)
+			{
+				GL_CHECK(glGenTextures(1, &white));
+				GL_CHECK(glActiveTexture(GL_TEXTURE0));
+				GL_CHECK(glBindTexture(GL_TEXTURE_2D, white));
+				const unsigned char pixel[4] = { 255, 255, 255, 255 };
+				GL_CHECK(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixel));
+				GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST));
+				GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST));
+			}
+			GL_CHECK(glBindTextureUnit(0, white));
+		}
+	}
+
 	if (bindMaterial && mMaterial)
 	{
 		mMaterial->bind(*shadowShader);
@@ -139,6 +176,13 @@ void Mesh::draw(const std::shared_ptr<Shader>& shadowShader, const glm::mat4& mo
 
 	GL_CHECK(glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(ib.getCount()), GL_UNSIGNED_INT, nullptr));
 	mVertexArray->unbind();
+	if (cutoutShader)
+	{
+		GL_CHECK(glActiveTexture(GL_TEXTURE0));
+		GL_CHECK(glBindTexture(GL_TEXTURE_2D, 0));
+	}
+	if (twoSided)
+		GL_CHECK(glEnable(GL_CULL_FACE));
 	if (bindMaterial && mMaterial)
 	{
 		mMaterial->unbind();

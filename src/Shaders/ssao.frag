@@ -18,9 +18,6 @@ uniform float maxDistance;
 uniform int noiseSize;
 uniform int kernelSize;
 
-// Screen-space noise tiling (SSAO_NOISE_SIZE is 4x4)
-const vec2 noiseScale = vec2(resolution.x/noiseSize, resolution.y/noiseSize); 
-
 layout(std140, binding = 0) uniform CameraBlock {
     vec4 cameraPos;              
     mat4 view;                  
@@ -47,16 +44,13 @@ void main()
     
     // Reconstruct position from depth in view space
     vec3 fragPos = reconstructViewPosition(depth, TexCoords);
-    
-    // Get world space normal from G-buffer and transform to view space
+
     vec3 normal = texture(gNormalMetallic, TexCoords).rgb * 2.0 - 1.0;
-    normal = normalize(mat3(view) * normal); // Transform normal to view space
-    
-    // Get random vector and transform to view space
-    vec3 randomVec = texture(texNoise, TexCoords * noiseScale).xyz * 2.0 - 1.0;
-    randomVec = normalize(mat3(view) * randomVec);
-    
-    // Create TBN matrix (already in view space now)
+    normal = normalize(mat3(view) * normal);
+
+    vec2 noiseScale = resolution / float(noiseSize);
+    vec3 randomVec = normalize(texture(texNoise, TexCoords * noiseScale).xyz * 2.0 - 1.0);
+
     vec3 tangent = normalize(randomVec - normal * dot(randomVec, normal));
     vec3 bitangent = cross(normal, tangent);
     mat3 TBN = mat3(tangent, bitangent, normal);
@@ -77,19 +71,12 @@ void main()
         // Get sample depth and reconstruct view position
         float sampleDepth = texture(gDepth, offset.xy).r;
         vec3 sampleViewPos = reconstructViewPosition(sampleDepth, offset.xy);
-    
-        // Compute the distance from the fragment to the sample, in view space
-        float distance = length(fragPos - sampleViewPos);
-    
-        // Improve the range check by using the absolute depth difference as well
-        float depthDiff = abs(sampleViewPos.z - samplePos.z);
-    
-        // Use minDistance and maxDistance for more precise distance capping
-        if (depthDiff >= bias && depthDiff > minDistance && depthDiff < maxDistance)
-        {
-            float rangeCheck = smoothstep(0.0, 1.0, radius / distance);
+
+        float sampleDistance = length(fragPos - sampleViewPos);
+        float rangeCheck = smoothstep(0.0, 1.0, radius / sampleDistance);
+        // OpenGL view z is negative; a larger z is closer to the camera.
+        if (sampleViewPos.z >= samplePos.z + bias && sampleDistance > minDistance && sampleDistance < maxDistance)
             occlusion += rangeCheck;
-        }
     }
 
     

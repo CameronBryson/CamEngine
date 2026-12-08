@@ -39,41 +39,48 @@ void Material::bind(const Shader& shader) const
 	shader.setVec3("material.emissiveColor", mEmissiveColor);
 	shader.setFloat("material.emissiveIntensity", mEmissiveIntensity);
 
-	// Reflective Properties
-	shader.setFloat("material.reflectivity", mReflectivity);
+	// Forward lighting does not declare this uniform. Setting it logs a missing-uniform warning.
+	if (glGetUniformLocation(shader.getID(), "material.reflectivity") != -1)
+		shader.setFloat("material.reflectivity", mReflectivity);
 
+	shader.setBool("material.alphaMask", mAlphaMode == AlphaMode::Mask);
+	shader.setFloat("material.alphaCutoff", mAlphaCutoff);
+	shader.setBool("material.twoSided", mTwoSided);
 
-	int currentTextureUnit = MaterialSlots::ALBEDO; // Start with the first slot
+	// Opacity uses unit 7. MaterialSlots::OPACITY is 8 and is not what the shaders sample.
+	struct MapBinding
+	{
+		const std::shared_ptr<Texture>& texture;
+		const char* samplerName;
+		const char* flagName;
+		int slot;
+	};
+	const MapBinding maps[] = {
+		{ mAlbedoTexture, "albedoMap", "material.hasAlbedoMap", MaterialSlots::ALBEDO },
+		{ mNormalTexture, "normalMap", "material.hasNormalMap", MaterialSlots::NORMAL },
+		{ mMetallicTexture, "metallicMap", "material.hasMetallicMap", MaterialSlots::METALLIC },
+		{ mRoughnessTexture, "roughnessMap", "material.hasRoughnessMap", MaterialSlots::ROUGHNESS },
+		{ mAOTexture, "AOMap", "material.hasAOMap", MaterialSlots::AO },
+		{ mEmissiveTexture, "emissiveMap", "material.hasEmissiveMap", MaterialSlots::EMISSIVE },
+		{ mMetalRoughTexture, "metalRoughMap", "material.hasMetalRoughMap", MaterialSlots::METALROUGH },
+		{ mOpacityTexture, "opacityMap", "material.hasOpacityMap", MaterialSlots::DISPLACEMENT },
+	};
 
-	// Helper lambda to bind texture and set uniforms
-	auto bindTexture = [&](const std::shared_ptr<Texture>& tex, const char* uniformName, const char* hasUniformName, int slot)
-		{
-			if (tex)
-			{
-				shader.setInt(uniformName, slot);
-				shader.setBool(hasUniformName, true);
-				tex->bind(slot);
-				// LOG_TRACE(logging::gGraphicsLogger, "Material '{}': Bound texture '{}' to slot {}", mName, tex->getName(), slot); // Requires Texture::getName()
-				return true;
-			}
-			else
-			{
-				shader.setBool(hasUniformName, false);
-				// Optionally unbind the slot if necessary, though often not needed if shaders check the 'has' flag
-				// GL_CHECK(glActiveTexture(GL_TEXTURE0 + slot));
-				// GL_CHECK(glBindTexture(GL_TEXTURE_2D, 0)); 
-				return false;
-			}
-		};
+	for (const MapBinding& map : maps)
+		shader.setInt(map.flagName, map.texture ? 1 : 0);
 
-	bindTexture(mAlbedoTexture, "material.albedoMap", "material.hasAlbedoMap", currentTextureUnit++);
-	bindTexture(mNormalTexture, "material.normalMap", "material.hasNormalMap", currentTextureUnit++);
-	bindTexture(mMetallicTexture, "material.metallicMap", "material.hasMetallicMap", currentTextureUnit++);
-	bindTexture(mRoughnessTexture, "material.roughnessMap", "material.hasRoughnessMap", currentTextureUnit++);
-	bindTexture(mAOTexture, "material.AOMap", "material.hasAOMap", currentTextureUnit++);
-	bindTexture(mEmissiveTexture, "material.emissiveMap", "material.hasEmissiveMap", currentTextureUnit++);
-	bindTexture(mMetalRoughTexture, "material.metalRoughMap", "material.hasMetalRoughMap", currentTextureUnit++);
-	bindTexture(mOpacityTexture, "material.opacityMap", "material.hasOpacityMap", currentTextureUnit++);
+	for (const MapBinding& map : maps)
+	{
+		const GLuint textureId = map.texture ? map.texture->getTextureID() : 0;
+		GL_CHECK(glBindTextureUnit(static_cast<GLuint>(map.slot), textureId));
+	}
+
+	// Sampler units last, so a flag write cannot leave the albedo sampler on the normal map.
+	for (const MapBinding& map : maps)
+	{
+		if (glGetUniformLocation(shader.getID(), map.samplerName) != -1)
+			shader.setInt(map.samplerName, map.slot);
+	}
 }
 
 void Material::unbind() const

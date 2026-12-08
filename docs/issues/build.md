@@ -1,0 +1,93 @@
+# Build, portability and regression coverage
+
+[Issue index](README.md) · [Technical build chapter](../technical/build-and-verification.md) · [Audit evidence](audit-record.md#new-verification)
+
+<a id="ce-bld-001"></a>
+
+## CE-BLD-001 — Bootstrap can continue after dependency installation fails
+
+**Classification** Confirmed defect · **Severity** Medium · **Priority** P2 · **Confidence** High · **Status** Open, source-confirmed
+
+`init.py` runs Debug Conan, Release Conan and Premake with `subprocess.run` and ignores their exit codes. Failed installation can leave incomplete or stale `dependencies/`, followed by attempted generation and a successful Python exit. A missing executable instead raises an exception. The script looks for `premake5` through executable resolution even though the repo ships `premake5.exe`, and relative recipe and output paths depend on the invocation directory. The successful fresh generation in this audit used the bundled executable and the populated Conan cache. [Bootstrap](../../init.py#L1) · [Generated include dependency](../../premake5.lua#L1) · [VS Code setup task](../../.vscode/tasks.json#L61)
+
+Resolve the project and bundled tool paths explicitly and propagate stage failures. Low effort. Accept with a temporary caller directory and fake Conan failing Debug and Release in separate cases. Generation must only run after successful setup, and a child failure must cause a nonzero exit with its configuration identified.
+
+<a id="ce-bld-002"></a>
+
+## CE-BLD-002 — Editor builds embed one machine's SDK and compiler paths
+
+**Classification** Technical debt · **Severity** Medium · **Priority** P2 · **Confidence** High · **Status** Open, source-confirmed
+
+Both VS Code tasks set `UseEnv` with absolute SDK and compiler directories in `INCLUDE`, `LIB` and `PATH`. They still look for `MSBuild` by name. IntelliSense independently declares a different SDK and language mode from the generated project. A fresh solution can build from Visual Studio or a developer shell while the editor build fails or silently selects different inputs. The audit's generated builds needed neither task's custom environment. [Task environments](../../.vscode/tasks.json#L5) · [IntelliSense](../../.vscode/c_cpp_properties.json#L2) · [Generator settings](../../premake5.lua#L7)
+
+Use a selected Visual Studio installation/profile with shared generated settings and per-machine overrides. Low to moderate effort. Accept when a different Windows host can build both configs through the documented editor and CLI paths, and IntelliSense uses the same defines, SDK and language mode.
+
+<a id="ce-bld-003"></a>
+
+## CE-BLD-003 — Compile-time TRACE exposes invalid IndexBuffer access
+
+**Classification** Confirmed defect · **Severity** Low · **Priority** P2 · **Confidence** High · **Status** Open, reproduced with MSVC
+
+`Mesh.cpp` treats `getIndexBuffer()` as an optional pointer in a TRACE argument. The getter returns `const IndexBuffer&` and has no pointer or truth-value interface. Default compiled logging discards the call even when runtime log configuration requests Trace. A targeted compile with `SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE` produced C2819 and C2232 at line 24 and a follow-on format diagnostic. [TRACE argument](../../src/Engine/Graphics/Mesh.cpp#L24) · [Getter](../../src/Engine/Graphics/VertexArray.cpp#L90) · [Logging macros](../../src/Engine/Util/Logging.hpp#L63) · [Compile probe](audit-record.md#new-verification)
+
+Use the reference's count. Low effort. Accept with a Trace-enabled compile of all translation units and a runtime check of the effective level. Document compiled filtering separately from environment overrides. Related [CE-RUN-008](runtime.md#ce-run-008).
+
+<a id="ce-bld-004"></a>
+
+## CE-BLD-004 — STransform header depends on an unrelated include order
+
+**Classification** Confirmed defect · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** Open, reproduced with a standalone translation unit
+
+`STransform.hpp` uses `CTransform` without including or declaring it. The ordinary source include order sees the type via `BaseScene.hpp` and its renderer headers. A translation unit with only `#include "Engine/Systems/STransform.hpp"` failed with C4430 and C2143 at line 16. [Header](../../src/Engine/Systems/STransform.hpp#L1) · [Include order](../../src/Engine/Scenes/BaseScene.hpp#L1) · [Compile probe](audit-record.md#new-verification)
+
+Declare or include the defining type directly. Low effort. Accept with a standalone compile of the header under the intended flags and add a header-first compile check for externally included engine headers.
+
+<a id="ce-bld-005"></a>
+
+## CE-BLD-005 — Runtime resources depend on the process working directory
+
+**Classification** Confirmed defect · **Severity** Medium · **Priority** P2 · **Confidence** High · **Status** Open, source-confirmed with missing-asset failure evidence
+
+Startup addresses shaders through `Shaders/...` and models and environments through `../assets/...`. Generated binaries go under `build/<configuration>/bin` and there is no deployment step or explicit search root. Logs and ImGui state also follow the active directory. VS Code happens to select `src/`. An independent launch or packaging only the executable loses ordinary resources, and unresolved models can crash during scene initialization. [Startup resource paths](../../src/Engine/Managers/GraphicsManager.cpp#L20) · [Output layout](../../premake5.lua#L7) · [Editor working directory](../../.vscode/launch.json#L9) · [CE-RES-006](resources.md#ce-res-006)
+
+Define an explicit resource root and stage the shader/asset tree with the application. Put mutable state in a separately writable location. Moderate effort with a risk to development-time shader editing if overrides are lost. Accept launching from an editor, the repo root, the output directory and an installed fixture with identical resolution. A missing resource must produce a useful path diagnostic rather than an access violation. Related [CE-RUN-002](runtime.md#ce-run-002).
+
+<a id="ce-bld-006"></a>
+
+## CE-BLD-006 — Build coverage stops before runtime and CPU–GLSL contracts
+
+**Classification** Technical debt · **Severity** Medium · **Priority** P1 · **Confidence** High · **Status** Open, tracked build inventory confirmed
+
+The tracked tree declares one executable and has no test target, shader validation target or CI workflow. A successful C++ build can coexist with linked programs using incompatible bindings, broken target routing, and importer or temporal math errors. The default scene also leaves the loaded blended model uninstantiated. Small entry-point probes reproduced resource and GL state defects that an idle smoke run missed. [Build declaration](../../premake5.lua#L3) · [Shader registrations](../../src/Engine/Managers/GraphicsManager.cpp#L20) · [Default model instances](../../src/Engine/Scenes/TestScene.cpp#L34) · [Audit verification](audit-record.md#new-verification)
+
+Build a layered verification path with CPU fixtures, an actual-GL driver fixture and a separately maintained capture suite. Moderate effort and driver/environment risk. Accept when the documented CI profile compiles and tests transform/import contracts, links all registered shader combinations, checks UBO and FBO contracts, and exposes graphics-runner configuration failures.
+
+<a id="ce-bld-007"></a>
+
+## CE-BLD-007 — Hardware and platform requirements are implicit
+
+**Classification** Portability concern · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** Open, Windows x64 target verified
+
+The recipe uses the VS2022 action, unconditional AVX2 and MSVC linker options. The entry point uses Windows types and native vendor exports, while context startup and all 35 stages require OpenGL 4.6/GLSL 4.60. This is a reasonable explicit contract for a Windows graphics project. The current setup gives little early guidance on unsupported toolchain, CPU or context combinations. [Toolchain flags](../../premake5.lua#L3) · [Native entry point](../../src/main.cpp#L8) · [GL context creation](../../src/Engine/Util/OpenGLUtil.cpp#L31)
+
+Make the verified support floor explicit, gate target-specific switches, and add a fallback only for a supported platform decision. Low effort for documentation and diagnostics, larger for portable builds. Accept with a supported Windows launch and a controlled capability failure that explains the requested target.
+
+<a id="ce-bld-008"></a>
+
+## CE-BLD-008 — Dependency resolution is only partially reproducible
+
+**Classification** Technical debt · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** Open, source-confirmed, cold install untested
+
+Conan pins direct versions and loader options but no tracked lockfile or reference profile records package revisions, settings or transitive resolution. Setup inherits the host profile. FreeType remains in the graph and linker settings after removal of the active text renderer. The populated cache supported the current builds. [Conan recipe](../../conanfile.py#L4) · [Install arguments](../../init.py#L3) · [Historical removal](https://github.com/CameronBryson/CamEngine/commit/ddcd0bd)
+
+Publish a repeatable profile and dependency resolution for the supported target and review dependency options against actual consumers. Moderate effort, including cold install and link checks. Accept independent clean-machine Debug and Release generation and linking. Verify transitive dependencies before removing an unused direct requirement.
+
+<a id="ce-bld-009"></a>
+
+## CE-BLD-009 — Runtime logs and mutable ImGui state are tracked
+
+**Classification** Technical debt · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** Open, tracked inventory and new log writes confirmed
+
+The expected working directory is `src/`. Startup truncates its tracked `logs/engine.log` and writes to the tracked rotation history. ImGui uses `src/imgui.ini` for runtime window positions. The earlier rotations occupy roughly 15 MiB and include prior-driver diagnostics. These files make ordinary execution dirty, and mixed run histories make it easy to attribute a driver warning to the current tree. [Sink paths](../../src/Engine/Util/Logging.cpp#L17) · [ImGui layout](../../src/imgui.ini) · [Git rules](../../.gitignore) · [Earlier log inventory](../technical/coverage.md#logs-and-local-artifacts)
+
+Redirect generated state to an untracked writable location. Preserve versioned UI defaults or diagnostic fixtures if they have a specific development role. Low effort. Accept when normal launch and close leave a clean checkout unchanged and retained examples document their producer and driver.
