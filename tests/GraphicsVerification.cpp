@@ -16,6 +16,9 @@
 #include <span>
 #include <unordered_set>
 
+void verifyShaderReload(const std::filesystem::path& source);
+void verifyInput(GLFWwindow* window);
+
 namespace
 {
 	struct HiddenContext
@@ -257,8 +260,10 @@ void verifyGraphics(const std::filesystem::path& source, const std::filesystem::
 			"Expected a forward-compatible core context");
 
 	verifyShaders(source);
+	verifyShaderReload(source);
 	verifyFramebuffer();
 	verifyModel(model);
+	verifyInput(context.window);
 	require(glGetError() == GL_NO_ERROR, "Unexpected GL error after graphics fixtures");
 	std::cout << "Graphics fixtures PASS\n";
 }

@@ -2,7 +2,6 @@
 #include "OpenGLUtil.hpp"
 #include "Engine/Managers/GraphicsManager.hpp"
 #include "Engine/Managers/GameManager.hpp"
-#include "Engine/Util/EngineUtil.hpp"
 #include "Engine/Util/GameSettings.hpp"
 #include "Engine/Util/Logging.hpp"
 #include <GLFW/glfw3.h>
@@ -58,9 +57,6 @@ namespace gl {
         }
 
         glfwMakeContextCurrent(game_window);
-        glfwSetKeyCallback(game_window, engine_util::keyCallback);
-        glfwSetCursorPosCallback(game_window, engine_util::cursorPosCallback);
-        glfwSetMouseButtonCallback(game_window, engine_util::mouseKeyCallback);
         glfwSetFramebufferSizeCallback(game_window, framebufferSizeCallback);
         glfwSwapInterval(0); // Disable vsync
 
@@ -82,6 +78,8 @@ namespace gl {
             glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_MEDIUM, 0, nullptr, GL_TRUE);
             glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_LOW, 0, nullptr, GL_FALSE);
             glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, nullptr, GL_FALSE);
+            // Shader builds report compiler/linker status and logs at the candidate boundary.
+            glDebugMessageControl(GL_DEBUG_SOURCE_SHADER_COMPILER, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_FALSE);
         }
 #endif
 

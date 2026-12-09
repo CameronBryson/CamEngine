@@ -8,8 +8,9 @@ class BaseScene;
 class GameManager
 {
 public:
-	static void firstInit();
+	static bool firstInit();
 	static void init();
+	static void beginInputFrame();
 	static void update(float dt);
 	static void render(float dt);
 	static void shutdown();

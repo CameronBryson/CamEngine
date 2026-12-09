@@ -168,7 +168,12 @@ int main(int argc, char** argv)
 			if (cpu)
 				verifyCpu(model);
 			else
-				verifyGraphics(root / "src/Shaders", model);
+			{
+				const auto shaders = std::filesystem::absolute(root / "src/Shaders");
+				require(_wputenv_s(L"CAMENGINE_SHADER_DIR", shaders.c_str()) == 0,
+						"Point the scene reload at the verification shader root");
+				verifyGraphics(shaders, model);
+			}
 		}
 	}
 	catch (const std::exception& error)

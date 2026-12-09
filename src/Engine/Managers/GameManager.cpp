@@ -7,6 +7,7 @@
 #include <iostream>
 
 #include <Engine/Util/OpenGLUtil.hpp>
+#include <Engine/Util/EngineUtil.hpp>
 #include <Engine/Util/Logging.hpp>
 
 #include <BaseScene.hpp>
@@ -18,7 +19,7 @@ std::unique_ptr<BaseScene> GameManager::mCurrentScene = nullptr;
 std::unique_ptr<BaseScene> GameManager::mPendingScene = nullptr;
 
 std::unique_ptr<GraphicsManager> GameManager::mGraphicsManager = nullptr;
-void GameManager::firstInit()
+bool GameManager::firstInit()
 {
 
 	// Initialize OpenGL
@@ -26,8 +27,10 @@ void GameManager::firstInit()
 	LOG_INFO(logging::gEngineLogger, "OpenGL initialized successfully");
 
 	mGraphicsManager = std::make_unique<GraphicsManager>();
-	mGraphicsManager->loadResources();
+	if (!mGraphicsManager->loadResources())
+		return false;
 	LOG_INFO(logging::gEngineLogger, "Graphics resources loaded successfully");
+	return true;
 }
 
 
@@ -43,6 +46,13 @@ void GameManager::update(float dt)
 {
 	mCurrentScene->update(dt);
 	mCurrentScene->lateUpdate(dt);
+}
+
+void GameManager::beginInputFrame()
+{
+	SRender::beginFrame();
+	if (engine_util::keyPressCount(GLFW_KEY_ESCAPE))
+		glfwSetWindowShouldClose(mGameWindow, GLFW_TRUE);
 }
 
 void GameManager::render(float dt)
@@ -135,6 +145,7 @@ void GameManager::gameLoop()
 		previousTime = loopStart;
 
 		glfwPollEvents();
+		beginInputFrame();
 		update(static_cast<float>(deltaTime));
 		render(static_cast<float>(deltaTime));
 		gl::endFrame();

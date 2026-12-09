@@ -54,6 +54,8 @@ Each batch inherits the common start and finish procedure. Use the linked issue 
 
 **Owns** [CE-RES-007](../resources.md#ce-res-007), [CE-RUN-005](../runtime.md#ce-run-005), [CE-DOC-001](../documentation.md#ce-doc-001)
 
+**State** Accepted. Independent Debug and Release runs satisfied V01–V04 and verified all three issues. The ordinary-app runner and a separate focus control confirmed the input gate. [Independent acceptance review](../progress.md#r04-final-acceptance-2026-12-09)
+
 **Change order.** Consolidate program descriptors and validate explicit GL compile/link status before replacing a cache entry. Test both shader overloads and retain the prior good program after failure. Define whether precomputed IBL programs reload with an explicit rebake or remain startup-only. In a separate change, derive press/release edges and route UI-captured events before scene input consumes them.
 
 **Boundaries.** Start at Shader.cpp, GraphicsManager::loadResources/reloadShaders, EngineUtil.cpp, TestScene::update and the GLFW/ImGui callback chain. Preserve continuous movement, deliberate Escape policy and program names consumed by scene/IBL.

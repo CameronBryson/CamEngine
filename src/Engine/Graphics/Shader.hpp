@@ -1,37 +1,25 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <glm/fwd.hpp>
-#include "Engine/Util/Logging.hpp"
 #include "platform.hpp"
-#include <string_view>
 /**
  * @brief Represents an OpenGL shader program
  *
  * Handles the compilation, linking and usage of OpenGL shader programs.
- * Supports vertex, fragment, geometry, and compute shaders.
+ * Supports vertex and fragment shaders with an optional geometry stage.
  * Provides utility functions to set uniform values.
  */
 class Shader
 {
 public:
 	/**
-	 * @brief Creates a shader program from vertex and fragment shader files
-	 *
-	 * @param vertexPath Path to the vertex shader file
-	 * @param fragmentPath Path to the fragment shader file
+	 * @brief Builds a program from files. A failed build leaves the program ID zero.
 	 */
-	Shader(std::string_view vertexPath, std::string_view fragmentPath);
-
-	/**
-	 * @brief Creates a shader program from vertex, fragment and geometry shader files
-	 *
-	 * @param vertexPath Path to the vertex shader file
-	 * @param fragmentPath Path to the fragment shader file
-	 * @param geometryPath Path to the geometry shader file
-	 */
-	Shader(std::string_view vertexPath, std::string_view fragmentPath, std::string_view geometryPath);
+	Shader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath,
+		   const std::filesystem::path& geometryPath = {});
 
 	/**
 	 * @brief Destructor cleans up OpenGL resources
@@ -125,39 +113,10 @@ public:
 
 
 	bool isCompiled() const { return mShaderID != 0; }
-	/**
-	 * @brief Force delete the shader program
-	 */
-	void deleteShader();
 
 private:
-	/**
-	 * @brief Compiles a shader from source code
-	 *
-	 * @param type Shader type (GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, etc.)
-	 * @param source Shader source code
-	 * @param shaderPath Path to the shader file (for error reporting)
-	 * @return Compiled shader ID
-	 */
-	static unsigned int compileShader(unsigned int type, std::string_view source, std::string_view shaderPath);
-
-	/**
-	 * @brief Checks for shader compilation or program linking errors
-	 *
-	 * @param shader Shader or program ID to check
-	 * @param type Type string for error reporting ("VERTEX", "FRAGMENT", "PROGRAM", etc.)
-	 * @param filePath Path to the shader file for error reporting
-	 * @throws GraphicsException if compilation/linking fails
-	 */
-	static void checkCompileError(unsigned int shader, const std::string& type, const std::string& filePath = "");
-
-	/**
-	 * @brief Loads and processes a shader file
-	 *
-	 * @param filePath Path to the shader file
-	 * @return String containing shader source code
-	 */
-	static std::string loadShaderFile(std::string_view filePath);
+	Shader() = default;
+	void deleteShader();
 
 	/**
 	 * @brief Gets cached location of a uniform

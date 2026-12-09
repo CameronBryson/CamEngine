@@ -2,7 +2,7 @@
 
 [Issue tracker](tracker.md) · [Verification playbook](verification.md) · [Progress and handoff](progress.md) · [Revalidation and decisions](decisions.md)
 
-The order below protects the current hybrid renderer while separating changes that can be tested on their own. R01 passed its independent local acceptance milestone. R02 and R03 passed independent acceptance review. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check. [Current checkpoint](progress.md#current-checkpoint)
+The order below protects the current hybrid renderer while separating changes that can be tested on their own. R01 passed its independent local acceptance milestone. R02, R03 and R04 passed independent acceptance review. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check. [Current checkpoint](progress.md#current-checkpoint)
 
 ## How to schedule
 
@@ -18,7 +18,7 @@ The order below protects the current hybrid renderer while separating changes th
 - [R01](batches/foundations.md#r01) · Reproducible verification baseline · 4 issues. Local milestone accepted. CPU and graphics CI remain open.
 - [R02](batches/foundations.md#r02) · Logging startup and configuration · 2 issues. Requires [R01](batches/foundations.md#r01). [Independent acceptance review](progress.md#r02-acceptance-2026-12-08)
 - [R03](batches/foundations.md#r03) · Build, launch and writable state · 3 issues. Requires [R02](batches/foundations.md#r02). **Accepted.** [Independent acceptance review](progress.md#r03-final-acceptance-2026-12-08)
-- [R04](batches/foundations.md#r04) · Validated shader reload and input ownership · 3 issues. Requires [R03](batches/foundations.md#r03).
+- [R04](batches/foundations.md#r04) · Validated shader reload and input ownership · 3 issues. Requires [R03](batches/foundations.md#r03). **Accepted.** [Independent acceptance review](progress.md#r04-final-acceptance-2026-12-09)
 - [R05](batches/foundations.md#r05) · Resource admission and startup unwind · 4 issues. Requires [R04](batches/foundations.md#r04).
 - [R06](batches/foundations.md#r06) · OpenGL diagnostics, VAOs and buffer safety · 3 issues. Requires [R02](batches/foundations.md#r02).
 

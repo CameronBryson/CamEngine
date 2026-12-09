@@ -47,7 +47,14 @@ int main()
 	
 	// Initialize engine systems
 	LOG_INFO(logging::gEngineLogger, "Initializing engine systems");
-	GameManager::firstInit();
+	if (!GameManager::firstInit())
+	{
+		std::fprintf(stderr, "CamEngine: Required shader programs could not be loaded from '%s'\n",
+					 paths->shaders.string().c_str());
+		GameManager::finalShutdown();
+		logging::shutdown();
+		return EXIT_FAILURE;
+	}
 	
 	// Load and initialize the test scene
 	LOG_INFO(logging::gEngineLogger, "Creating test scene");

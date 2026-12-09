@@ -1,5 +1,4 @@
 #include "pch.hpp"
-#include "EngineUtil.hpp"
 #include "GraphicsManager.hpp"
 #include "Engine/Graphics/StartupShaders.hpp"
 #include "Engine/Util/AppPaths.hpp"
@@ -13,29 +12,15 @@
 #include "Engine/Util/Logging.hpp"
 #include <assimp/GltfMaterial.h>
 
-namespace
-{
-	std::string shaderPath(std::string_view file)
-	{
-		return (appPaths().shaders / file).string();
-	}
-}
-
 GraphicsManager::~GraphicsManager()
 {
 	clear();
 }
 
-void GraphicsManager::loadResources()
+bool GraphicsManager::loadResources()
 {
-	for (const auto& shader : STARTUP_SHADERS)
-	{
-		const std::string name(shader.name);
-		if (shader.geometry.empty())
-			loadShader(shaderPath(shader.vertex), shaderPath(shader.fragment), name);
-		else
-			loadShader(shaderPath(shader.vertex), shaderPath(shader.fragment), shaderPath(shader.geometry), name);
-	}
+	if (!loadStartupShaders(appPaths().shaders))
+		return false;
 
 	const auto& assets = appPaths().assets;
 	loadModel((assets / "Helmet/DamagedHelmet.gltf").string(), "Helmet");
@@ -43,8 +28,7 @@ void GraphicsManager::loadResources()
 	loadModel((assets / "scene.gltf").string(), "Glass");
 	loadEnvironmentMap("default", (assets / "newport_loft.hdr").string(), getShader("equirectangularToCubemap"),
 					   getShader("irradiance"), getShader("prefilter"), getShader("brdf"));
-
-
+	return true;
 }
 
 
@@ -53,24 +37,32 @@ void GraphicsManager::unloadResources()
 	clear();
 }
 
-void GraphicsManager::reloadShaders()
+bool GraphicsManager::loadStartupShaders(const std::filesystem::path& directory)
 {
-	loadShader(shaderPath("skybox.vert"), shaderPath("skybox.frag"), "Skybox");
-	loadShader(shaderPath("shadowmap.vert"), shaderPath("shadowmap.frag"), "ShadowMap");
-	loadShader(shaderPath("pointshadow.vert"), shaderPath("pointshadow.frag"), shaderPath("pointshadow.geom"), "PointShadowMap");
-	loadShader(shaderPath("hdr.vert"), shaderPath("hdr.frag"), "HDR");
-	loadShader(shaderPath("bloomblur.vert"), shaderPath("bloomblur.frag"), "BloomBlur");
-	loadShader(shaderPath("gbuffer.vert"), shaderPath("gbuffer.frag"), "GBuffer");
-	loadShader(shaderPath("depth.vert"), shaderPath("depth.frag"), "Depth");
-	loadShader(shaderPath("deferred.vert"), shaderPath("deferred.frag"), "Deferred");
-	loadShader(shaderPath("ssao.vert"), shaderPath("ssao.frag"), "SSAO");
-	loadShader(shaderPath("ssaoblur.vert"), shaderPath("ssaoblur.frag"), "SSAOBlur");
-	loadShader(shaderPath("fxaa.vert"), shaderPath("fxaa.frag"), "FXAA");
-	loadShader(shaderPath("motionblur.vert"), shaderPath("motionblur.frag"), "MotionBlur");
-	loadShader(shaderPath("taa.vert"), shaderPath("taa.frag"), "TAA");
-	loadShader(shaderPath("bloomextract.vert"), shaderPath("bloomextract.frag"), "BloomExtract");
-	loadShader(shaderPath("ssr.vert"), shaderPath("ssr.frag"), "SSR");
-	loadShader(shaderPath("forward.vert"), shaderPath("forward.frag"), "Forward");
+	for (const auto& shader : STARTUP_SHADERS)
+	{
+		if (!loadShader(shader, directory))
+			return false;
+	}
+	return true;
+}
+
+void GraphicsManager::reloadShaders(const std::filesystem::path& directory)
+{
+	size_t published = 0;
+	size_t failed = 0;
+	size_t startupOnly = 0;
+	for (const auto& shader : STARTUP_SHADERS)
+	{
+		if (!shader.reloadable)
+			++startupOnly;
+		else if (loadShader(shader, directory))
+			++published;
+		else
+			++failed;
+	}
+	LOG_INFO(logging::gResourceLogger, "Shader reload finished: {} published, {} failed, {} startup-only",
+			 published, failed, startupOnly);
 }
 
 void GraphicsManager::clear()
@@ -82,19 +74,25 @@ void GraphicsManager::clear()
 	mEnvironmentMap.clear();
 }
 
-std::shared_ptr<Shader> GraphicsManager::loadShader(std::string_view vertexPath, std::string_view fragmentPath, const std::string& name)
+bool GraphicsManager::loadShader(const StartupShader& shader, const std::filesystem::path& directory)
 {
-	auto shader = std::make_shared<Shader>(vertexPath, fragmentPath);
-	mShaderMap[name] = shader;
-	return shader;
-}
+	const std::string name(shader.name);
+	const auto geometry = shader.geometry.empty() ? std::filesystem::path{} : directory / shader.geometry;
+	auto candidate = std::make_shared<Shader>(directory / shader.vertex, directory / shader.fragment, geometry);
+	if (!candidate->isCompiled())
+	{
+		const auto previous = mShaderMap.find(name);
+		if (previous != mShaderMap.end())
+			LOG_WARN(logging::gResourceLogger, "Keeping shader program '{}' (ID: {})", name, previous->second->getID());
+		else
+			LOG_ERROR(logging::gResourceLogger, "No valid shader program for '{}'", name);
+		return false;
+	}
 
-std::shared_ptr<Shader> GraphicsManager::loadShader(std::string_view vertexPath, std::string_view fragmentPath, std::string_view geometryPath,
-                                                    const std::string& name)
-{
-	auto shader = std::make_shared<Shader>(vertexPath, fragmentPath, geometryPath);
-	mShaderMap.emplace(name, shader);
-	return shader;
+	const auto id = candidate->getID();
+	mShaderMap.insert_or_assign(name, std::move(candidate));
+	LOG_INFO(logging::gResourceLogger, "Published shader program '{}' (ID: {})", name, id);
+	return true;
 }
 
 

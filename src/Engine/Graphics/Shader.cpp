@@ -1,9 +1,10 @@
 #include "pch.hpp"
 #include "Shader.hpp"
-#include <sstream>
+#include <algorithm>
+#include <cstdio>
 #include <fstream>
-#include <iostream>
-#include <filesystem>
+#include <limits>
+#include <utility>
 #include "Engine/Util/OpenGLUtil.hpp"
 #include "glm/mat3x3.hpp"
 #include "glm/mat4x4.hpp"
@@ -13,63 +14,137 @@
 #include <glad/glad.h>
 #include "Engine/Util/Logging.hpp"
 
-Shader::Shader(std::string_view vertexPath, std::string_view fragmentPath)
+namespace
 {
-	LOG_DEBUG(logging::gGraphicsLogger, "Creating shader from VS: {} and FS: {}", vertexPath, fragmentPath);
+	template <typename... Args>
+	void reportBuildFailure(fmt::format_string<Args...> format, Args&&... args)
+	{
+		const auto message = fmt::format(format, std::forward<Args>(args)...);
+#if SPDLOG_ACTIVE_LEVEL <= SPDLOG_LEVEL_ERROR
+		if (const auto& logger = logging::gGraphicsLogger; logger && logger->should_log(spdlog::level::err))
+		{
+			LOG_ERROR(logger, "{}", message);
+			return;
+		}
+#endif
+		std::fprintf(stderr, "CamEngine: %s\n", message.c_str());
+	}
 
-	std::string vertexCode = loadShaderFile(vertexPath);
-	std::string fragmentCode = loadShaderFile(fragmentPath);
+	template <typename GetStatus, typename GetLog>
+	std::string getInfoLog(GLuint id, GetStatus getStatus, GetLog getLog)
+	{
+		GLint length = 0;
+		GL_CHECK(getStatus(id, GL_INFO_LOG_LENGTH, &length));
+		std::string log(std::max(1, length), '\0');
+		GLsizei written = 0;
+		GL_CHECK(getLog(id, static_cast<GLsizei>(log.size()), &written, log.data()));
+		log.resize(written);
+		return log;
+	}
 
-	unsigned int vertex = compileShader(GL_VERTEX_SHADER, vertexCode, vertexPath);
-	unsigned int fragment = compileShader(GL_FRAGMENT_SHADER, fragmentCode, fragmentPath);
+	struct ShaderStage
+	{
+		const std::filesystem::path& path;
+		GLenum type;
+		const char* name;
+		GLuint id = 0;
 
-	// Link the program
-	mShaderID = glCreateProgram();
-	ASSERT_LOG(logging::gGraphicsLogger, mShaderID != 0, "Failed to create shader program");
+		~ShaderStage()
+		{
+			if (id)
+				GL_CHECK(glDeleteShader(id));
+		}
 
-	GL_CHECK(glAttachShader(mShaderID, vertex));
-	GL_CHECK(glAttachShader(mShaderID, fragment));
-	GL_CHECK(glLinkProgram(mShaderID));
-	checkCompileError(mShaderID, "PROGRAM", std::string(vertexPath) + " + " + std::string(fragmentPath));
+		bool compile()
+		{
+			std::ifstream file(path, std::ios::binary | std::ios::ate);
+			if (!file)
+			{
+				reportBuildFailure("Could not open {} shader '{}'", name, path.string());
+				return false;
+			}
 
-	// Delete the shaders as they're linked into our program now and no longer necessary
-	GL_CHECK(glDeleteShader(vertex));
-	GL_CHECK(glDeleteShader(fragment));
+			const auto size = file.tellg();
+			if (size <= 0 || size > std::numeric_limits<GLint>::max())
+			{
+				reportBuildFailure("{} shader '{}' is empty or has an invalid source size", name, path.string());
+				return false;
+			}
 
-	LOG_INFO(logging::gGraphicsLogger, "Successfully created shader program (ID: {}) from {} and {}",
-			 mShaderID, vertexPath, fragmentPath);
+			std::string source(static_cast<size_t>(size), '\0');
+			if (!file.seekg(0) || !file.read(source.data(), static_cast<std::streamsize>(source.size())))
+			{
+				reportBuildFailure("Could not read {} shader '{}'", name, path.string());
+				return false;
+			}
+
+			GL_CHECK(id = glCreateShader(type));
+			if (!id)
+			{
+				reportBuildFailure("Could not create {} shader '{}'", name, path.string());
+				return false;
+			}
+
+			const char* text = source.data();
+			const auto length = static_cast<GLint>(source.size());
+			GL_CHECK(glShaderSource(id, 1, &text, &length));
+			GL_CHECK(glCompileShader(id));
+
+			GLint compiled = GL_FALSE;
+			GL_CHECK(glGetShaderiv(id, GL_COMPILE_STATUS, &compiled));
+			if (compiled != GL_TRUE)
+			{
+				reportBuildFailure("Could not compile {} shader '{}': {}", name, path.string(),
+								   getInfoLog(id, glGetShaderiv, glGetShaderInfoLog));
+				return false;
+			}
+			return true;
+		}
+	};
 }
 
-Shader::Shader(std::string_view vertexPath, std::string_view fragmentPath, std::string_view geometryPath)
+Shader::Shader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath,
+			   const std::filesystem::path& geometryPath)
 {
-	LOG_DEBUG(logging::gGraphicsLogger, "Creating shader from VS: {}, FS: {}, and GS: {}",
-			  vertexPath, fragmentPath, geometryPath);
+	ShaderStage stages[] = {
+		{ vertexPath, GL_VERTEX_SHADER, "vertex" },
+		{ fragmentPath, GL_FRAGMENT_SHADER, "fragment" },
+		{ geometryPath, GL_GEOMETRY_SHADER, "geometry" },
+	};
+	const size_t stageCount = geometryPath.empty() ? 2 : 3;
+	for (size_t i = 0; i < stageCount; ++i)
+	{
+		if (!stages[i].compile())
+			return;
+	}
 
-	std::string vertexCode = loadShaderFile(vertexPath);
-	std::string fragmentCode = loadShaderFile(fragmentPath);
-	std::string geometryCode = loadShaderFile(geometryPath);
+	Shader candidate;
+	GL_CHECK(candidate.mShaderID = glCreateProgram());
+	if (!candidate.mShaderID)
+	{
+		reportBuildFailure("Could not create shader program for '{}' and '{}'{}",
+						   vertexPath.string(), fragmentPath.string(),
+						   geometryPath.empty() ? "" : " and '" + geometryPath.string() + "'");
+		return;
+	}
+	for (size_t i = 0; i < stageCount; ++i)
+		GL_CHECK(glAttachShader(candidate.mShaderID, stages[i].id));
 
-	unsigned int vertex = compileShader(GL_VERTEX_SHADER, vertexCode, vertexPath);
-	unsigned int fragment = compileShader(GL_FRAGMENT_SHADER, fragmentCode, fragmentPath);
-	unsigned int geometry = compileShader(GL_GEOMETRY_SHADER, geometryCode, geometryPath);
+	GL_CHECK(glLinkProgram(candidate.mShaderID));
+	GLint linked = GL_FALSE;
+	GL_CHECK(glGetProgramiv(candidate.mShaderID, GL_LINK_STATUS, &linked));
+	if (linked != GL_TRUE)
+	{
+		reportBuildFailure("Could not link shader program for '{}' and '{}'{}: {}",
+						   vertexPath.string(), fragmentPath.string(),
+						   geometryPath.empty() ? "" : " and '" + geometryPath.string() + "'",
+						   getInfoLog(candidate.mShaderID, glGetProgramiv, glGetProgramInfoLog));
+		return;
+	}
 
-	// Link the program
-	mShaderID = glCreateProgram();
-	ASSERT_LOG(logging::gGraphicsLogger, mShaderID != 0, "Failed to create shader program");
-
-	GL_CHECK(glAttachShader(mShaderID, vertex));
-	GL_CHECK(glAttachShader(mShaderID, fragment));
-	GL_CHECK(glAttachShader(mShaderID, geometry));
-	GL_CHECK(glLinkProgram(mShaderID));
-	checkCompileError(mShaderID, "PROGRAM", std::string(vertexPath) + " + " + std::string(fragmentPath) + " + " + std::string(geometryPath));
-
-	// Delete the shaders as they're linked into our program now and no longer necessary
-	GL_CHECK(glDeleteShader(vertex));
-	GL_CHECK(glDeleteShader(fragment));
-	GL_CHECK(glDeleteShader(geometry));
-
-	LOG_INFO(logging::gGraphicsLogger, "Successfully created shader program (ID: {}) with geometry shader",
-			 mShaderID);
+	for (size_t i = 0; i < stageCount; ++i)
+		GL_CHECK(glDetachShader(candidate.mShaderID, stages[i].id));
+	mShaderID = std::exchange(candidate.mShaderID, 0);
 }
 
 Shader::~Shader()
@@ -156,99 +231,6 @@ void Shader::deleteShader()
 		LOG_DEBUG(logging::gGraphicsLogger, "Deleting shader program (ID: {})", mShaderID);
 		GL_CHECK(glDeleteProgram(mShaderID));
 		mShaderID = 0;
-	}
-}
-
-std::string Shader::loadShaderFile(std::string_view filePath)
-{
-	std::ifstream file;
-
-	// Open the file and check if it was successful
-	file.open(filePath);
-	ASSERT_LOG(logging::gGraphicsLogger, file.is_open(), "Failed to open shader file: {}", filePath);
-
-	// Set exception mask to not throw on badbit (we'll handle errors manually)
-	file.exceptions(std::ifstream::goodbit);
-
-	// Read the file content
-	std::stringstream stream;
-	stream << file.rdbuf();
-
-	// Check for any read errors
-	ASSERT_LOG(logging::gGraphicsLogger, !file.bad(), "Error occurred while reading shader file: {}", filePath);
-
-	std::string code = stream.str();
-	// Verify we actually got content
-	ASSERT_LOG(logging::gGraphicsLogger, !code.empty(), "Shader file is empty: {}", filePath);
-
-	file.close();
-	return code;
-}
-
-unsigned int Shader::compileShader(unsigned int type, std::string_view source, std::string_view shaderPath)
-{
-	// Get shader type as string for logging
-	std::string typeStr;
-	switch (type)
-	{
-	case GL_VERTEX_SHADER: typeStr = "VERTEX"; break;
-	case GL_FRAGMENT_SHADER: typeStr = "FRAGMENT"; break;
-	case GL_GEOMETRY_SHADER: typeStr = "GEOMETRY"; break;
-	case GL_COMPUTE_SHADER: typeStr = "COMPUTE"; break;
-	default: typeStr = "UNKNOWN"; break;
-	}
-
-	LOG_DEBUG(logging::gGraphicsLogger, "Compiling {} shader from {}", typeStr, shaderPath);
-
-	unsigned int shaderId = glCreateShader(type);
-	ASSERT_LOG(logging::gGraphicsLogger, shaderId != 0, "Failed to create shader object");
-
-	const char* src = source.data();
-	GL_CHECK(glShaderSource(shaderId, 1, &src, nullptr));
-	GL_CHECK(glCompileShader(shaderId));
-
-	// Check for compilation errors
-	checkCompileError(shaderId, typeStr, std::string(shaderPath));
-
-	return shaderId;
-}
-
-void Shader::checkCompileError(unsigned int shader, const std::string& type, const std::string& filePath)
-{
-	int success;
-	char infoLog[1024];
-
-	if (type != "PROGRAM")
-	{
-		GL_CHECK(glGetShaderiv(shader, GL_COMPILE_STATUS, &success));
-		if (!success)
-		{
-			GL_CHECK(glGetShaderInfoLog(shader, sizeof(infoLog), nullptr, infoLog));
-			std::string errorMessage = "Shader compilation error (" + type + "): " + infoLog;
-
-			if (!filePath.empty())
-			{
-				errorMessage += " [File: " + filePath + "]";
-			}
-
-			ASSERT_LOG(logging::gGraphicsLogger, false, "{}", errorMessage);
-		}
-	}
-	else
-	{
-		GL_CHECK(glGetProgramiv(shader, GL_LINK_STATUS, &success));
-		if (!success)
-		{
-			GL_CHECK(glGetProgramInfoLog(shader, sizeof(infoLog), nullptr, infoLog));
-			std::string errorMessage = "Shader program linking error: " + std::string(infoLog);
-
-			if (!filePath.empty())
-			{
-				errorMessage += " [Files: " + filePath + "]";
-			}
-
-			ASSERT_LOG(logging::gGraphicsLogger, false, "{}", errorMessage);
-		}
 	}
 }
 

@@ -52,6 +52,14 @@ void SRender::lateInit()
 
 }
 
+void SRender::beginFrame()
+{
+	ImGui_ImplOpenGL3_NewFrame();
+	ImGui_ImplGlfw_NewFrame();
+	ImGui::NewFrame();
+	engine_util::routeInput();
+}
+
 void SRender::render(float dt)
 {
 	farPlane = std::max(mSceneBounds.radius, nearPlane + 1.0f);
@@ -71,10 +79,6 @@ void SRender::render(float dt)
 	GL_CHECK(glDepthFunc(GL_LESS));
 	GL_CHECK(glDepthMask(GL_TRUE));
 
-
-	ImGui_ImplOpenGL3_NewFrame();
-	ImGui_ImplGlfw_NewFrame();
-	ImGui::NewFrame();
 
 	// Execute the main render pipeline
 	{
@@ -167,6 +171,7 @@ void SRender::initImGui()
 
 	ImGui::StyleColorsDark();
 	ImGui_ImplGlfw_InitForOpenGL(window, true);
+	engine_util::installInputCallbacks(window);
 	ImGui_ImplOpenGL3_Init("#version 460");
 }
 

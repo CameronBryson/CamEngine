@@ -19,16 +19,24 @@ ARTIFACTS = ROOT / "build" / "verification"
 sys.path.insert(0, str(ROOT))
 from build import CONFIGURATIONS, find_msbuild
 
+RELOAD_FAILURES = (
+    ("Could not compile fragment shader", "skybox.frag"),
+    ("Could not link shader program", "pointshadow.geom"),
+    ("Could not open fragment shader", "hdr.frag"),
+    ("is empty or has an invalid source size", "fxaa.frag"),
+)
+
 
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
 
 
-def run_logged(command, log, *, cwd=ROOT, env=None, timeout=1200, expected=0):
+def run_logged(command, log, *, cwd=ROOT, env=None, timeout=1200, expected=0, stderr_log=None):
     print(f"{subprocess.list2cmdline(command)} (log: {log})", flush=True)
-    with log.open("wb") as stream:
-        result = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+    error_stream = stderr_log.open("wb") if stderr_log else nullcontext(subprocess.STDOUT)
+    with log.open("wb") as stream, error_stream as errors:
+        result = subprocess.run(command, cwd=cwd, env=env, stdout=stream, stderr=errors, timeout=timeout)
     require(result.returncode == expected, f"Exit {result.returncode}, expected {expected}; see {log}")
     return log.read_text(encoding="utf-8", errors="replace")
 
@@ -103,7 +111,7 @@ def verify_bootstrap(scratch, artifacts, fixture_env):
         print(f"Bootstrap {name}: {', '.join(stages)}, exit {result.returncode}", flush=True)
 
 
-def close_game_window(pid):
+def post_game_messages(pid, *messages):
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     user32.EnumWindows.argtypes = (callback_type, wintypes.LPARAM)
@@ -121,7 +129,7 @@ def close_game_window(pid):
             title = ctypes.create_unicode_buffer(128)
             user32.GetWindowTextW(window, title, len(title))
             if title.value == "Game Window":
-                posted = bool(user32.PostMessageW(window, 0x0010, 0, 0))  # WM_CLOSE
+                posted = all(user32.PostMessageW(window, *message) for message in messages)
                 return False
         return True
 
@@ -139,7 +147,7 @@ def verify_smoke(executable, working_directory, log, env):
             while time.monotonic() < deadline and process.poll() is None:
                 if "Entering main loop" in log.read_text(encoding="utf-8", errors="replace"):
                     time.sleep(1)
-                    require(close_game_window(process.pid), f"Could not post WM_CLOSE; see {log}")
+                    require(post_game_messages(process.pid, (0x0010, 0, 0)), f"Could not post WM_CLOSE; see {log}")
                     break
                 time.sleep(0.2)
             else:
@@ -157,9 +165,104 @@ def verify_smoke(executable, working_directory, log, env):
                    "Shutting down logging system"):
         require(marker in output, f"Smoke missed {marker!r}; see {log}")
     require("[error]" not in output and "[critical]" not in output, f"Smoke emitted engine errors; see {log}")
-    require(output.count("Successfully created shader program") == 18,
+    require(output.count("Published shader program") == 18,
             f"Smoke changed startup program inventory; see {log}")
     return output
+
+
+def wait_for_game_log(process, log, marker):
+    deadline = time.monotonic() + 90
+    while process.poll() is None and time.monotonic() < deadline:
+        if marker in log.read_text(encoding="utf-8", errors="replace"):
+            return
+        time.sleep(0.05)
+    raise RuntimeError(f"Game did not report {marker!r} (exit {process.poll()}); see {log}")
+
+
+def verify_live_reload(executable, cwd, shaders, artifacts, env, configuration, *, filter_graphics=False):
+    identity = f"{configuration}-graphics-off" if filter_graphics else configuration
+    directory = cwd / f"{identity} live shaders"
+    shutil.copytree(shaders, directory)
+    reload_env = {**env, "CAMENGINE_SHADER_DIR": str(directory),
+                  "CAMENGINE_STATE_DIR": str(cwd / f"{identity} reload state")}
+    if filter_graphics:
+        reload_env["SPDLOG_LEVEL"] = "graphics=off"
+    log = artifacts / f"{identity}-live-reload.log"
+    stderr_log = artifacts / f"{identity}-live-reload.stderr.log"
+    geometry = directory / "pointshadow.geom"
+    original = geometry.read_bytes()
+    focus = (0x0007, 0, 0)  # WM_SETFOCUS
+    blur = (0x0008, 0, 0)  # WM_KILLFOCUS
+    press_reload = (0x0100, ord("R"), 0x00130001)  # WM_KEYDOWN
+    release_reload = (0x0101, ord("R"), 0xC0130001)  # WM_KEYUP
+    print(f"Live reload {executable} (log: {log})", flush=True)
+    with log.open("wb") as stream, stderr_log.open("wb") as errors:
+        process = subprocess.Popen([str(executable)], cwd=cwd, env=reload_env,
+                                   stdout=stream, stderr=errors, creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            wait_for_game_log(process, log, "Entering main loop")
+            geometry.write_bytes(original + b"\n#error R04 live reload control\n")
+            # Drive GLFW's focus callbacks through the test window's queue. The first
+            # tap occurs while blurred and must not contribute to the reload count.
+            require(post_game_messages(process.pid, blur, press_reload, release_reload,
+                                       focus, press_reload, release_reload),
+                    f"Could not post blur, focus and R taps; see {log}")
+            wait_for_game_log(process, log, "Shader reload finished: 13 published, 1 failed, 4 startup-only")
+            geometry.write_bytes(original + b"\n// R04 valid geometry reload control\n")
+            require(post_game_messages(process.pid, focus, press_reload),
+                    f"Could not post R press; see {log}")
+            wait_for_game_log(process, log, "Shader reload finished: 14 published, 0 failed, 4 startup-only")
+            require(post_game_messages(process.pid, focus, (0x0100, ord("R"), 0x40130001)),
+                    f"Could not post R repeat; see {log}")
+            time.sleep(0.3)
+            require(post_game_messages(process.pid, focus, release_reload, (0x0100, 0x1B, 0x00010001)),
+                    f"Could not post R release and Escape; see {log}")
+            require(process.wait(timeout=15) == 0, f"Reload app did not close with Escape; see {log}")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+    output = log.read_text(encoding="utf-8", errors="replace")
+    errors = stderr_log.read_text(encoding="utf-8", errors="replace")
+    diagnostic = f"Could not compile geometry shader '{geometry}':"
+    require((errors if filter_graphics else output).count(diagnostic) == 1 and
+            diagnostic not in (output if filter_graphics else errors) and
+            "R04 live reload control" in (errors if filter_graphics else output),
+            f"Live geometry compiler diagnostic used the wrong stream; see {log} and {stderr_log}")
+    require(output.count("Shader reload finished:") == 2 and
+            output.count("Published shader program 'PointShadowMap'") == 2 and
+            output.count("Keeping shader program 'PointShadowMap'") == 1 and
+            "[critical]" not in output + errors and "Shutdown complete" in output,
+            f"Live reload publication, attempt count or shutdown differed; see {log}")
+
+    if filter_graphics:
+        return
+    require("OpenGL shutdown complete" in output, f"Reload app did not shut down OpenGL; see {log}")
+
+    # A failure after the first 17 publications must stop startup before importing assets.
+    late_stage = directory / "brdf.frag"
+    late_stage.write_text("#version 460 core\n#error R04 startup shader control\n", encoding="utf-8")
+    for suffix, levels in (("", {}), ("-global-off", {"SPDLOG_LEVEL": "off"}),
+                           ("-graphics-off", {"SPDLOG_LEVEL": "graphics=off"})):
+        log = artifacts / f"{configuration}-invalid-startup-shader{suffix}.log"
+        stderr_log = artifacts / f"{configuration}-invalid-startup-shader{suffix}.stderr.log"
+        output = run_logged([str(executable)], log, cwd=cwd, env={**reload_env, **levels},
+                            timeout=30, expected=1, stderr_log=stderr_log)
+        errors = stderr_log.read_text(encoding="utf-8", errors="replace")
+        diagnostic = f"Could not compile fragment shader '{late_stage}':"
+        require((errors if levels else output).count(diagnostic) == 1 and
+                diagnostic not in (output if levels else errors) and
+                "R04 startup shader control" in (errors if levels else output) and
+                f"Required shader programs could not be loaded from '{directory}'" in errors and
+                "Published shader program 'brdf'" not in output and "Successfully loaded model" not in output and
+                "Entering main loop" not in output and "[critical]" not in output + errors,
+                f"Invalid required startup shader did not report and reject the stage; see {log} and {stderr_log}")
+        if levels.get("SPDLOG_LEVEL") != "off":
+            require(output.count("Published shader program") == 17 and "Shutdown complete" in output and
+                    "Shutting down logging system" in output, f"Startup did not unwind cleanly; see {log}")
+        if not levels:
+            require("OpenGL shutdown complete" in output, f"Startup did not shut down OpenGL; see {log}")
 
 
 def verify_logging(executable, cwd, artifacts, env, suffix):
@@ -414,8 +517,35 @@ def verify(scratch, artifacts, msbuild, graphics):
             suite = "graphics" if graphics else "cpu"
             result = run_logged([str(binaries / "CamEngineVerification.exe"), suite, str(project)],
                                 artifacts / f"{suffix}-{suite}.log", cwd=cwd, env=env, timeout=90)
-            require("[error]" not in result and "[critical]" not in result, f"{suffix} emitted engine errors; see {artifacts}")
-            if not graphics:
+            errors = [line for line in result.splitlines() if "[error]" in line or "[critical]" in line]
+            if graphics:
+                require(len(errors) == len(RELOAD_FAILURES) and all(
+                    any("[error]" in line and message in line and filename in line for line in errors)
+                    for message, filename in RELOAD_FAILURES),
+                    f"{suffix} shader diagnostics differed from the four injected failures; see {artifacts}")
+                shader_control, marker, input_control = result.partition("R04 mixed-poll scene reload\n")
+                valid_reload = "Shader reload finished: 14 published, 0 failed, 4 startup-only"
+                require(marker and shader_control.count(valid_reload) == 2 and input_control.count(valid_reload) == 1 and
+                        result.count("Shader reload finished: 10 published, 4 failed, 4 startup-only") == 1 and
+                        sum("Keeping shader program '" + name + "'" in result
+                            for name in ("Skybox", "PointShadowMap", "HDR", "FXAA")) == 4,
+                        f"{suffix} reload publication reporting differs from the active programs; see {artifacts}")
+                for label, level in (("global-off", "off"), ("graphics-off", "graphics=off")):
+                    filtered_log = artifacts / f"{suffix}-graphics-{label}.log"
+                    stderr_log = artifacts / f"{suffix}-graphics-{label}.stderr.log"
+                    filtered = run_logged([str(binaries / "CamEngineVerification.exe"), suite, str(project)],
+                                          filtered_log, cwd=cwd, env={**env, "SPDLOG_LEVEL": level},
+                                          timeout=90, stderr_log=stderr_log)
+                    diagnostics = [line for line in stderr_log.read_text(encoding="utf-8", errors="replace").splitlines()
+                                   if line.startswith("CamEngine: ")]
+                    require("Graphics fixtures PASS" in filtered and
+                            len(diagnostics) == len(RELOAD_FAILURES) and all(
+                                any(message in line and str(cwd / "r04-shaders" / filename) in line
+                                    for line in diagnostics) and message not in filtered
+                                for message, filename in RELOAD_FAILURES),
+                            f"{suffix} reload diagnostics did not survive {level}; see {stderr_log}")
+            else:
+                require(not errors, f"{suffix} emitted engine errors; see {artifacts}")
                 require(("Verification Trace visible" in result) == (mode == "trace") and
                         "Verification Trace filtered" not in result, f"{suffix} logging filter mismatch; see {artifacts}")
                 if mode == "baseline":
@@ -424,6 +554,10 @@ def verify(scratch, artifacts, msbuild, graphics):
     if graphics:
         for configuration in CONFIGURATIONS:
             verify_launch(project, ordinary_build, caller, artifacts, env, configuration)
+            for filter_graphics in (False, True):
+                verify_live_reload(ordinary_build / configuration / "bin/CamEngine.exe", caller,
+                                   project / "src/Shaders", artifacts, env, configuration,
+                                   filter_graphics=filter_graphics)
 
 
 def main():

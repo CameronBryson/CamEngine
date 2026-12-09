@@ -6,9 +6,9 @@
 
 ## CE-DOC-001 — Startup success messages are weak shader-validation evidence
 
-**Classification** Documentation defect · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** Open, wording reconciled in this audit
+**Classification** Documentation defect · **Severity** Low · **Priority** P3 · **Confidence** High · **Status** Verified [R04 independent re-review](progress.md#r04-re-review-2026-12-08)
 
-The existing smoke write-up says application logs showed the 18 program combinations compiled and linked. Both shader constructors log success after the status-check helper even though its Release assertion path can continue on a failed status. The application smoke independently demonstrates execution, which is useful. Compile/link evidence comes from the probe querying GL status and failing explicitly, both in the previous investigation and the current audit. The same distinction applies to logs from unknown source/binary pairs. [Original write-up](../technical/build-and-verification.md#application-and-reload) · [Two-stage constructor](../../src/Engine/Graphics/Shader.cpp#L16) · [Geometry constructor](../../src/Engine/Graphics/Shader.cpp#L43) · [Status helper](../../src/Engine/Graphics/Shader.cpp#L216) · [New verification](audit-record.md#new-verification)
+The original smoke write-up attributed compile and link success for 18 programs to the application log. At that revision both constructors emitted success messages after a status check whose Release assertion allowed execution to continue. The corrected write-up records application execution and creation messages. The separate probe supplies direct compile and link status. R04 also verifies the selected program IDs and controlled pixels before and after reload. [Historical smoke](../technical/build-and-verification.md#application-and-reload) · [Current verification](../technical/build-and-verification.md#reproducible-verification)
 
 Clarify the technical chapter's wording and tighten production reporting when [CE-RES-007](resources.md#ce-res-007) is fixed. Low effort. Accept when reports label successful startup, logged creation, independent GL status, and pixel correctness as separate observations.
 

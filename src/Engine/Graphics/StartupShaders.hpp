@@ -8,6 +8,7 @@ struct StartupShader
 	std::string_view vertex;
 	std::string_view fragment;
 	std::string_view geometry{};
+	bool reloadable = true;
 };
 
 inline constexpr StartupShader STARTUP_SHADERS[] = {
@@ -25,8 +26,9 @@ inline constexpr StartupShader STARTUP_SHADERS[] = {
 	{ "BloomExtract", "bloomextract.vert", "bloomextract.frag" },
 	{ "SSR", "ssr.vert", "ssr.frag" },
 	{ "Forward", "forward.vert", "forward.frag" },
-	{ "equirectangularToCubemap", "cubemap.vert", "equirect_to_cubemap.frag" },
-	{ "irradiance", "cubemap.vert", "irradiance.frag" },
-	{ "prefilter", "cubemap.vert", "prefilter.frag" },
-	{ "brdf", "brdf.vert", "brdf.frag" },
+	// These programs produce the environment textures during startup.
+	{ "equirectangularToCubemap", "cubemap.vert", "equirect_to_cubemap.frag", {}, false },
+	{ "irradiance", "cubemap.vert", "irradiance.frag", {}, false },
+	{ "prefilter", "cubemap.vert", "prefilter.frag", {}, false },
+	{ "brdf", "brdf.vert", "brdf.frag", {}, false },
 };

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -21,22 +22,20 @@
 #include "Material.hpp"
 #include "Model.hpp"
 #include "EnvironmentMap.hpp"
-#include <string_view>
+struct StartupShader;
+
 class GraphicsManager
 {
 public:
 	GraphicsManager() = default;
 	~GraphicsManager();
 
-	void loadResources();
+	bool loadResources();
 	void unloadResources();
 
-	void reloadShaders();
-
 	// Shader management
-	std::shared_ptr<Shader> loadShader(std::string_view vertexPath, std::string_view fragmentPath, const std::string& name);
-	std::shared_ptr<Shader> loadShader(std::string_view vertexPath, std::string_view fragmentPath, std::string_view geometryPath,
-	                                   const std::string& name);
+	bool loadStartupShaders(const std::filesystem::path& directory);
+	void reloadShaders(const std::filesystem::path& directory);
 	std::shared_ptr<Shader> getShader(const std::string& name);
 
 	// Texture management
@@ -63,6 +62,8 @@ public:
 	void clear();
 
 private:
+	bool loadShader(const StartupShader& shader, const std::filesystem::path& directory);
+
 	// Resource maps
 	std::unordered_map<std::string, std::shared_ptr<Shader>> mShaderMap;
 	std::unordered_map<std::string, std::shared_ptr<Texture>> mTextureMap;

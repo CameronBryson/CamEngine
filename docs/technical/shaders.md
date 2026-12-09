@@ -4,7 +4,7 @@
 
 ## Program inventory
 
-The working tree contains 35 GLSL stages, all declaring `#version 460 core`. `GraphicsManager::loadResources` and the hidden graphics fixture read the same inventory of 18 startup programs. The fixture checks compile and link status for each combination. [StartupShaders.hpp](../../src/Engine/Graphics/StartupShaders.hpp) · [Verification runner](build-and-verification.md#reproducible-verification)
+The working tree contains 35 GLSL stages, all declaring `#version 460 core`. The startup loader, hot reload, and hidden graphics fixture share the inventory of 18 startup programs. Reload builds the 14 frame programs, including the geometry stage for point shadows. Edits to the four environment bake programs take effect on restart. The fixture independently checks compile and link status for each combination. [StartupShaders.hpp](../../src/Engine/Graphics/StartupShaders.hpp) · [Verification runner](build-and-verification.md#reproducible-verification)
 
 - **Skybox** draws the environment cubemap into unoccupied HDR pixels. [skybox.vert](../../src/Shaders/skybox.vert) · [skybox.frag](../../src/Shaders/skybox.frag)
 - **ShadowMap** fills the directional and spot depth textures. [shadowmap.vert](../../src/Shaders/shadowmap.vert) · [shadowmap.frag](../../src/Shaders/shadowmap.frag)
@@ -25,7 +25,7 @@ The working tree contains 35 GLSL stages, all declaring `#version 460 core`. `Gr
 - **prefilter** precomputes roughness-dependent specular radiance. [cubemap.vert](../../src/Shaders/cubemap.vert) · [prefilter.frag](../../src/Shaders/prefilter.frag)
 - **brdf** integrates the scale and bias terms for the split-sum IBL approximation. [brdf.vert](../../src/Shaders/brdf.vert) · [brdf.frag](../../src/Shaders/brdf.frag)
 
-The ordinary quad vertex stages pass clip-space pixel UVs straight through. `gl::drawQuad` configures 2-component position and 2-component UV at locations 0 and 1. A shader `vec3` at location 0 receives the default z of 0. `gl::drawCube` instead configures a three-component position and two-component UV, while the cube capture stages use position as the sampling direction. `GraphicsManager::reloadShaders` also references removed `depth` and `motionblur` stage pairs. The function does not define the active frame graph. [OpenGLUtil.cpp](../../src/Engine/Util/OpenGLUtil.cpp#L289) · [GraphicsManager.cpp](../../src/Engine/Managers/GraphicsManager.cpp#L55)
+The ordinary quad vertex stages pass clip-space pixel UVs straight through. `gl::drawQuad` configures 2-component position and 2-component UV at locations 0 and 1. A shader `vec3` at location 0 receives the default z of 0. `gl::drawCube` instead configures a three-component position and two-component UV, while the cube capture stages use position as the sampling direction. [OpenGLUtil.cpp](../../src/Engine/Util/OpenGLUtil.cpp#L289)
 
 ## Vertex layout, constant data and texture units
 

@@ -33,6 +33,7 @@ public:
 	// Core system functions
 	void init();
 	void lateInit();
+	static void beginFrame();
 	void render(float dt);
 	static void shutdown();
 
