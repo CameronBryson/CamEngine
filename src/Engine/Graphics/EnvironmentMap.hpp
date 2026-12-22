@@ -21,6 +21,9 @@ public:
 				   const std::shared_ptr<Shader>& brdfShader);
 	~EnvironmentMap();
 
+	// Applied at draw time so each cached environment keeps its own setting.
+	float intensity = 1.0f;
+
 	// Texture binding utilities
 	void bindIrradiance(int slot) const;
 	void bindPrefilter(int slot) const;

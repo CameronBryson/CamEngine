@@ -2,6 +2,11 @@
 #include "Verification.hpp"
 
 #include "Engine/Scenes/BaseScene.hpp"
+#include "Engine/Scenes/TestScene.hpp"
+#include "Engine/Managers/GameManager.hpp"
+#include "Engine/Managers/GraphicsManager.hpp"
+#include "Engine/Util/GameSettings.hpp"
+#include "Engine/Util/OpenGLUtil.hpp"
 #include "Engine/Util/Logging.hpp"
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
@@ -9,6 +14,54 @@
 
 namespace
 {
+	void verifySceneCapture()
+	{
+		// StartupOverrides creates a hidden window. Dispatch only to its own
+		// installed callbacks without generating any system keyboard events.
+		struct Shutdown { ~Shutdown() { GameManager::finalShutdown(); } } shutdown;
+		settings::window_width = 2000;
+		settings::window_height = 1120;
+		GameManager::firstInit();
+		GameManager::mCurrentScene = std::make_unique<TestScene>();
+		GameManager::init();
+		auto& graphics = *GameManager::mGraphicsManager;
+		graphics.getEnvironmentMap("default")->intensity = 0.25f;
+		// Look down the atrium to cover a wide depth range and fine geometry.
+		auto& camera = GameManager::mCurrentScene->mCurrentCamera;
+		camera.mPosition = { 9.f, -3.4f, .2f };
+		camera.mYaw = 180.f;
+		camera.mPitch = 12.f;
+		camera.mFov = 65.f;
+		camera.updateCamera();
+		auto* window = GameManager::getGLFWWindow();
+		auto focus = glfwSetWindowFocusCallback(window, nullptr);
+		glfwSetWindowFocusCallback(window, focus);
+		auto key = glfwSetKeyCallback(window, nullptr);
+		glfwSetKeyCallback(window, key);
+		focus(window, GLFW_TRUE);
+		for (int frame = 0; frame < 14; ++frame)
+		{
+			gl::beginFrame();
+			if (frame == 11) key(window, GLFW_KEY_F12, 0, GLFW_PRESS, 0);
+			if (frame == 12) key(window, GLFW_KEY_F12, 0, GLFW_REPEAT, 0);
+			GameManager::beginInputFrame();
+			GameManager::update(1.f / 60);
+			GameManager::render(1.f / 60);
+			gl::endFrame();
+			glfwSwapBuffers(window);
+		}
+		for (const auto* name : { "Skybox", "Deferred" })
+		{
+			const auto program = graphics.getShader(name)->getID();
+			const auto location = glGetUniformLocation(program, "iblIntensity");
+			require(location >= 0, "Missing IBL intensity uniform");
+			float intensity = 0.0f;
+			glGetUniformfv(program, location, &intensity);
+			require(intensity == 0.25f, "Renderer must upload the selected environment intensity");
+		}
+		GameManager::shutdown();
+	}
+
 	void verifyCamera()
 	{
 		Camera camera;
@@ -148,9 +201,9 @@ namespace
 int main(int argc, char** argv)
 {
 	const std::string_view suite = argc == 3 ? argv[1] : "";
-	if (suite != "cpu" && suite != "graphics" && suite != "logging" && suite != "startup" && suite != "admission")
+	if (suite != "cpu" && suite != "graphics" && suite != "logging" && suite != "startup" && suite != "admission" && suite != "capture")
 	{
-		std::cerr << "Usage: CamEngineVerification <cpu|graphics|admission|startup> <repository-root> or logging <scenario>\n";
+		std::cerr << "Usage: CamEngineVerification <cpu|graphics|admission|startup|capture> <repository-root> or logging <scenario>\n";
 		return EXIT_FAILURE;
 	}
 
@@ -175,7 +228,9 @@ int main(int argc, char** argv)
 				const auto shaders = std::filesystem::absolute(root / "src/Shaders");
 				require(_wputenv_s(L"CAMENGINE_SHADER_DIR", shaders.c_str()) == 0,
 						"Point the scene reload at the verification shader root");
-				if (suite == "startup")
+				if (suite == "capture")
+					verifySceneCapture();
+				else if (suite == "startup")
 					verifyStartup();
 				else if (suite == "admission")
 					verifyAdmission(shaders, model);

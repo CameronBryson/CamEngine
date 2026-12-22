@@ -2,7 +2,9 @@
 in vec3 TexCoords;
 out vec4 FragColor;
 uniform samplerCube skybox;
+uniform float iblIntensity;
 void main()
 {
-    FragColor = texture(skybox, TexCoords);
+    vec3 radiance = texture(skybox, TexCoords).rgb * iblIntensity;
+    FragColor = vec4(min(radiance, vec3(65504.0)), 1.0);
 }

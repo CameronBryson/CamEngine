@@ -10,6 +10,7 @@
 
 # Build output
 /build
+/screenshots/
 *.filters
 __pycache__/
 

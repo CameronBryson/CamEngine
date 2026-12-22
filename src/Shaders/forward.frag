@@ -91,6 +91,7 @@ struct Material {
 uniform Material material;
 // Environment maps for PBR image-based lighting
 uniform samplerCube irradianceMap;
+uniform float iblIntensity;
 uniform samplerCube prefilterMap;
 uniform sampler2D brdfLUT;
 
@@ -254,7 +255,7 @@ vec3 computeIBL(vec3 N, vec3 V, vec3 R, vec3 F0, vec3 albedo, float metallic, fl
     vec2 brdf = texture(brdfLUT, vec2(NdotV, roughness)).rg;
     vec3 specular = prefilteredColor * (F * brdf.x + brdf.y);
 
-    return (kD * diffuse + specular) * ao;
+    return (kD * diffuse + specular) * ao * iblIntensity;
 }
 
 void main() {

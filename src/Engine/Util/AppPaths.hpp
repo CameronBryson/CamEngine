@@ -5,6 +5,7 @@
 struct AppPaths
 {
 	std::filesystem::path assets;
+	std::filesystem::path environmentMaps;
 	std::filesystem::path shaders;
 	std::filesystem::path imguiDefaults;
 	std::filesystem::path state;

@@ -13,7 +13,8 @@
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
             "environment": [
-                {"name": "CAMENGINE_SHADER_DIR", "value": "${workspaceFolder}/src/Shaders"}
+                {"name": "CAMENGINE_SHADER_DIR", "value": "${workspaceFolder}/src/Shaders"},
+                {"name": "CAMENGINE_ENVIRONMENT_DIR", "value": "${workspaceFolder}/assets/environments"}
             ],
             "console": "externalTerminal",
             "preLaunchTask": "Build Debug"
@@ -27,7 +28,8 @@
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
             "environment": [
-                {"name": "CAMENGINE_SHADER_DIR", "value": "${workspaceFolder}/src/Shaders"}
+                {"name": "CAMENGINE_SHADER_DIR", "value": "${workspaceFolder}/src/Shaders"},
+                {"name": "CAMENGINE_ENVIRONMENT_DIR", "value": "${workspaceFolder}/assets/environments"}
             ],
             "console": "externalTerminal",
             "preLaunchTask": "Build Release"

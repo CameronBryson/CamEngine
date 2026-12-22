@@ -55,6 +55,8 @@ public:
 	                                                   irradianceShader, const std::shared_ptr<Shader>& prefilterShader,
 	                                                   const std::shared_ptr<Shader>& brdfShader, std::string* failureReason = nullptr);
 	std::shared_ptr<EnvironmentMap> getEnvironmentMap(const std::string& name);
+	bool selectEnvironment(const std::filesystem::path& panorama, std::string& failureReason);
+	const std::filesystem::path& activeEnvironmentPath() const { return mActiveEnvironmentPath; }
 
 
 	// Resource cleanup
@@ -72,6 +74,7 @@ private:
 	std::unordered_map<std::string, std::shared_ptr<Material>> mMaterialMap;
 	std::unordered_map<std::string, std::shared_ptr<Model>> mModelMap;
 	std::unordered_map<std::string, std::shared_ptr<EnvironmentMap>> mEnvironmentMap;
+	std::filesystem::path mActiveEnvironmentPath;
 
 
 	std::shared_ptr<Mesh> processMesh(aiMesh* mesh, const aiScene* scene, const std::string& directory, EmbeddedTextures& embeddedTextures);

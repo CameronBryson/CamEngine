@@ -18,6 +18,8 @@
 #include "Model.hpp"
 #include "platform.hpp"
 #include "Shader.hpp"
+#include <algorithm>
+#include <filesystem>
 #include <string>
 #include <stdexcept>
 #ifdef CAMENGINE_STARTUP_VERIFICATION
@@ -68,6 +70,9 @@ void SRender::beginFrame()
 
 void SRender::render(float dt)
 {
+	if (engine_util::keyPressCount(GLFW_KEY_F12))
+		mCapture.request();
+	mCapture.beginFrame();
 	farPlane = std::max(mSceneBounds.radius, nearPlane + 1.0f);
 	buildRenderLists();
 	LightData lightData;
@@ -122,6 +127,7 @@ void SRender::render(float dt)
 		GL_SCOPED_TIMER("Post Processing");
 		postProcessPass(dt);
 	}
+	mCapture.finishFrame();
 	drawImGui();
 
 }
@@ -696,6 +702,7 @@ void SRender::geometryPass() const
 	GL_CHECK(glDisable(GL_BLEND)); // Disable blending for G-Buffer pass
 	drawRenderList(mOpaqueRenderList, gBufferShader, true);
 	
+	mCapture.geometry(*mGBuffer, mScene->mCurrentCamera.getProjectionMatrix()[2][2]);
 	mGBuffer->unbind();
 
 }
@@ -758,6 +765,7 @@ void SRender::ssaoPass()
 	blurDirection(true, mSSAOBuffer, mSSAOBlurBuffer);
 	blurDirection(false, mSSAOBlurBuffer, mSSAOBuffer);
 	std::swap(mSSAOBuffer, mSSAOBlurBuffer);
+	mCapture.occlusion(*mSSAOBlurBuffer);
 
 	mGBuffer->getDepthAttachment().unbind(SSAOSlots::DEPTH);
 }
@@ -1209,6 +1217,7 @@ void SRender::bindSkyboxResources(const std::shared_ptr<Shader>& shader) const
 	skybox->bindBRDFLUT(IBLSlots::BRDFLUT);
 
 	shader->setInt("irradianceMap", IBLSlots::IRRADIANCE);
+	shader->setFloat("iblIntensity", skybox->intensity);
 	shader->setInt("prefilterMap", IBLSlots::PREFILTER);
 	shader->setInt("brdfLUT", IBLSlots::BRDFLUT);
 
@@ -1260,10 +1269,63 @@ void SRender::drawRenderList(const std::vector<RenderItem>& renderList, std::sha
 	}
 }
 
+void SRender::drawEnvironmentSelector()
+{
+	auto& graphics = *GameManager::mGraphicsManager;
+	const auto current = graphics.activeEnvironmentPath().filename().string();
+	if (ImGui::BeginCombo("Environment (IBL)", current.c_str()))
+	{
+		const auto& assets = appPaths().environmentMaps;
+		if (ImGui::IsWindowAppearing())
+		{
+			mEnvironmentFiles.clear();
+			std::error_code error;
+			for (std::filesystem::directory_iterator it(assets, error), end; !error && it != end; it.increment(error))
+			{
+				const auto& path = it->path();
+				if (_wcsicmp(path.extension().c_str(), L".hdr") == 0 && it->is_regular_file(error))
+					mEnvironmentFiles.push_back(path.filename().string());
+				if (error)
+					break;
+			}
+			std::sort(mEnvironmentFiles.begin(), mEnvironmentFiles.end());
+			mEnvironmentError = error ? "Cannot scan environments: " + error.message() : "";
+		}
+
+		if (mEnvironmentFiles.empty())
+			ImGui::TextDisabled("No HDR files in environments");
+		for (const auto& file : mEnvironmentFiles)
+		{
+			const bool selected = file == current;
+			if (ImGui::Selectable(file.c_str(), selected) && !selected)
+			{
+				if (graphics.selectEnvironment(assets / file, mEnvironmentError))
+					mFirstFrame = true; // Discard TAA history from the old lighting.
+			}
+			if (selected)
+				ImGui::SetItemDefaultFocus();
+		}
+		ImGui::EndCombo();
+	}
+	if (!mEnvironmentError.empty())
+		ImGui::TextWrapped("%s", mEnvironmentError.c_str());
+
+	auto environment = graphics.getEnvironmentMap("default");
+	if (ImGui::SliderFloat("IBL Intensity", &environment->intensity, 0.0f, 4.0f, "%.3f",
+						   ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp))
+		mFirstFrame = true;
+}
+
 void SRender::drawImGui()
 {
 	// Main Rendering Settings Window
 	ImGui::Begin("Rendering Settings");
+	ImGui::BeginDisabled(mCapture.busy());
+	if (ImGui::Button("Capture Frame (F12)"))
+		mCapture.request();
+	ImGui::EndDisabled();
+	if (!mCapture.status().empty())
+		ImGui::TextWrapped("%s", mCapture.status().c_str());
 	if (ImGui::CollapsingHeader("Camera"))
 	{
 		auto& camera = mScene->mCurrentCamera;
@@ -1378,6 +1440,7 @@ void SRender::drawImGui()
 
 	if (ImGui::CollapsingHeader("Lighting"))
 	{
+		drawEnvironmentSelector();
 		ImGui::Checkbox("Enable Shadows", &mEnableShadows);
 
 		auto& registry = mScene->mEnttRegistry;

@@ -6,6 +6,7 @@
 #include <UniformBuffer.hpp>
 #include "UniformStructs.hpp"
 #include <FrameBuffer.hpp>
+#include <FrameCapture.hpp>
 #include <Texture.hpp>
 #include "Mesh.hpp"
 #include <string>
@@ -84,6 +85,9 @@ private:
 	// Drawing helpers
 	static void drawRenderList(const std::vector<RenderItem>& renderList, std::shared_ptr<Shader>& shader, bool bindMaterial = false);
 	void drawImGui();
+	void drawEnvironmentSelector();
+	std::vector<std::string> mEnvironmentFiles;
+	std::string mEnvironmentError;
 
 	void generateSSAOKernel();
 	void generateSSAONoise();
@@ -91,6 +95,7 @@ private:
 
 	// Scene data
 	BaseScene* mScene;
+	mutable FrameCapture mCapture;
 	SceneBounds mSceneBounds;
 
 	// Uniform buffers

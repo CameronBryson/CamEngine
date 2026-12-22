@@ -31,10 +31,15 @@ namespace
 			glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &mDrawFramebuffer);
 			glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &mReadFramebuffer);
 			glGetIntegerv(GL_CURRENT_PROGRAM, &mProgram);
+			// Runtime bakes draw the cube from inside, after scene culling was enabled.
+			mCullEnabled = glIsEnabled(GL_CULL_FACE);
+			glDisable(GL_CULL_FACE);
 		}
 
 		~BakeState()
 		{
+			if (mCullEnabled)
+				glEnable(GL_CULL_FACE);
 			glUseProgram(mProgram);
 			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mDrawFramebuffer);
 			glBindFramebuffer(GL_READ_FRAMEBUFFER, mReadFramebuffer);
@@ -46,6 +51,7 @@ namespace
 		GLint mDrawFramebuffer = 0;
 		GLint mReadFramebuffer = 0;
 		GLint mProgram = 0;
+		GLboolean mCullEnabled = GL_FALSE;
 	};
 } // anonymous namespace
 
@@ -273,6 +279,7 @@ void EnvironmentMap::drawSkybox(const std::shared_ptr<Shader>& skyboxShader) con
 	}
 	GL_CHECK(glDepthFunc(GL_LEQUAL));
 	skyboxShader->use();
+	skyboxShader->setFloat("iblIntensity", intensity);
 	skyboxShader->setInt("skybox", IBLSlots::SKYBOX); // Use defined slot
 	mSkyboxCubemap->bind(IBLSlots::SKYBOX);
 	gl::drawCube();

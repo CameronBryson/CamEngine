@@ -876,6 +876,17 @@ void verifyAdmission(const std::filesystem::path& shaders, const std::filesystem
 		std::cout << "Rejected unsupported disk, embedded and panorama PASS " << rejected.name << '\n';
 	}
 	const std::string flatHeader = "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 4\n";
+	{
+		std::string bright = flatHeader;
+		for (int pixel = 0; pixel < 8; ++pixel)
+			bright += "\x93\x40\x20\x91"; // RGB 75264, 32768, 16384
+		write(hdr, bright);
+		Texture highlight(hdr.string(), convert);
+		glGetTextureSubImage(highlight.getTextureID(), 0, 256, 256, 0, 1, 1, 1, GL_RGB, GL_FLOAT,
+							 static_cast<GLsizei>(sizeof(skyPixel)), skyPixel.data());
+		require(skyPixel == std::array<float, 3>{ 65504.0f, 32768.0f, 16384.0f },
+				"Bright HDR highlights must stay finite without dimming in-range channels");
+	}
 	const std::string rgbe = "\x80\x40\x20\x81";
 	const std::string flat = flatHeader + rgbe + rgbe + rgbe + rgbe + rgbe + rgbe + rgbe + rgbe;
 	const std::string rle = "#?RGBE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 8\n" +
@@ -938,6 +949,24 @@ void verifyAdmission(const std::filesystem::path& shaders, const std::filesystem
 	glGetTextureSubImage(lut, 0, 256, 256, 0, 1, 1, 1, GL_RG, GL_FLOAT, sizeof(brdfPixel), brdfPixel.data());
 	require(brdfPixel[0] > 0.5f && brdfPixel[0] < 1.0f, "Repaired BRDF bake returns a valid center LUT pixel");
 	std::cout << "Repaired BRDF center red: " << brdfPixel[0] << '\n';
+	const auto alternate = directory / "alternate.hdr";
+	glEnable(GL_CULL_FACE);
+	require(graphics.selectEnvironment(hdr, hdrReason), "Select initial runtime environment");
+	const auto first = graphics.getEnvironmentMap("default");
+	first->intensity = 0.125f;
+	write(alternate, "invalid HDR");
+	require(!graphics.selectEnvironment(alternate, hdrReason) && !hdrReason.empty() &&
+			graphics.getEnvironmentMap("default") == first && graphics.activeEnvironmentPath() == hdr &&
+			glIsEnabled(GL_CULL_FACE), "Failed selection must preserve lighting, selection and culling");
+	write(alternate, flat);
+	require(graphics.selectEnvironment(alternate, hdrReason) && hdrReason.empty() &&
+			graphics.getEnvironmentMap("default") != first && graphics.activeEnvironmentPath() == alternate &&
+			glIsEnabled(GL_CULL_FACE), "Repaired environment must replace active lighting and restore culling");
+	require(graphics.getEnvironmentMap("default")->intensity == 1.0f, "New environments start at full intensity");
+	require(graphics.selectEnvironment(hdr, hdrReason) && graphics.getEnvironmentMap("default") == first,
+			"Returning to an environment must reuse its baked textures");
+	require(graphics.getEnvironmentMap("default")->intensity == 0.125f, "Switching back restores IBL intensity");
+	glDisable(GL_CULL_FACE);
 	require(glGetError() == GL_NO_ERROR, "Resource admission and failed bake must leave no GL error");
 	std::cout << "Admission fixtures PASS\n";
 }

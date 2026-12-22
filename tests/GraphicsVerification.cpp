@@ -2,6 +2,8 @@
 #include "Verification.hpp"
 
 #include "Engine/Graphics/FrameBuffer.hpp"
+#include "Engine/Graphics/FrameCapture.hpp"
+#include "Bindings/stb_image.h"
 #include "Engine/Graphics/StartupShaders.hpp"
 #include "Engine/Graphics/UniformStructs.hpp"
 #include "Engine/Managers/GraphicsManager.hpp"
@@ -189,6 +191,60 @@ namespace
 		require(names.size() == 18 && stagePaths.size() == 35, "Startup shader inventory expected 18 programs and 35 unique stages");
 	}
 
+	void verifyCapture()
+	{
+		using Type = FrameBufferAttachmentType;
+		using Format = FrameBufferTextureFormat;
+		FrameBuffer target(7, 19, { { Type::Color, Format::RGBA8 }, { Type::Color, Format::RGBA16F },
+									{ Type::Depth, Format::Depth32F } });
+		target.bind();
+		constexpr float red[] = { 1, 0, 0, 1 }, blue[] = { 0, 0, 1, 1 };
+		constexpr float normal[] = { .5f, 1.f, .5f, 0.f };
+		constexpr float depth = .375f;
+		glClearBufferfv(GL_COLOR, 0, red);
+		glClearBufferfv(GL_COLOR, 1, normal);
+		glClearBufferfv(GL_DEPTH, 0, &depth);
+		glEnable(GL_SCISSOR_TEST);
+		glScissor(0, 0, 7, 1);
+		glClearBufferfv(GL_COLOR, 0, blue);
+		glClearBufferfv(GL_COLOR, 1, blue);
+		const float distant = .995f;
+		glClearBufferfv(GL_DEPTH, 0, &distant);
+		glDisable(GL_SCISSOR_TEST);
+		glPixelStorei(GL_PACK_ROW_LENGTH, 32);
+		FrameCapture capture;
+		capture.request();
+		capture.beginFrame();
+		capture.request();
+		capture.geometry(target, -1.00002f);
+		glClearBufferfv(GL_COLOR, 0, blue);
+		capture.occlusion(target); // Uniform red channel should be omitted.
+		capture.finishFrame();
+		GLint read = 0, row = 0;
+		glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &read);
+		glGetIntegerv(GL_PACK_ROW_LENGTH, &row);
+		require(GLuint(read) == target.getRendererID() && row == 32, "Capture restores read and pack state");
+		glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+		FrameBuffer::unbind();
+		capture.drain();
+		require(!capture.busy() && capture.status().starts_with("Saved "), capture.status());
+		const auto dir = std::filesystem::u8path(capture.status().substr(6));
+		require(std::filesystem::exists(dir / "final.png") && !std::filesystem::exists(dir / "ambient_occlusion.png"),
+				"Keep the final image and skip uniform passes");
+		int w, h, n;
+		auto* pixels = stbi_load((dir / "albedo.png").string().c_str(), &w, &h, &n, 4);
+		require(pixels && n == 3 && w == 7 && h == 19 && pixels[0] == 255 && pixels[18 * 7 * 4 + 2] == 255,
+				"Capture preserves pre-overwrite color and top-left orientation");
+		stbi_image_free(pixels);
+		pixels = stbi_load((dir / "depth.png").string().c_str(), &w, &h, &n, 1);
+		require(pixels && n == 1 && w == 7 && h == 19 && pixels[0] > 230 && pixels[18 * 7] < 40,
+				"Near surfaces should appear bright and distant surfaces dark");
+		stbi_image_free(pixels);
+		pixels = stbi_load((dir / "normals.png").string().c_str(), &w, &h, &n, 4);
+		require(pixels && n == 3 && pixels[1] == 255 && pixels[3] == 255, "Metallic must not become transparency");
+		stbi_image_free(pixels);
+	}
+
 	void verifyFramebuffer()
 	{
 		const FrameBufferAttachmentSpecification color(FrameBufferAttachmentType::Color, FrameBufferTextureFormat::RGBA16F);
@@ -259,6 +315,7 @@ void verifyGraphics(const std::filesystem::path& source, const std::filesystem::
 	require((profile & GL_CONTEXT_CORE_PROFILE_BIT) && (flags & GL_CONTEXT_FLAG_FORWARD_COMPATIBLE_BIT),
 			"Expected a forward-compatible core context");
 
+	verifyCapture();
 	verifyShaders(source);
 	verifyShaderReload(source);
 	verifyFramebuffer();

@@ -284,6 +284,16 @@ Texture::Texture(std::string_view equirectangularMapPath, const std::shared_ptr<
 		throw std::runtime_error(fmt::format("Could not decode panorama: {}", stbi_failure_reason()));
 	validateImageSize(width, height);
 
+	// Solar highlights can overflow RGB16F and spread infinities through the IBL bake.
+	constexpr float maxHalf = 65504.0f;
+	const size_t channels = static_cast<size_t>(width) * height * STBI_rgb;
+	float* pixels = data.get();
+	for (size_t i = 0; i < channels; ++i)
+	{
+		if (pixels[i] > maxHalf)
+			pixels[i] = maxHalf;
+	}
+
 	const auto panorama = allocateTexture(width, height, Type::TEXTURE_2D);
 	{
 		const TightPixelUnpack unpack;

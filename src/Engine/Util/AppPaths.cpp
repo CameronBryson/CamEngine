@@ -64,7 +64,10 @@ namespace
 		auto shaders = directoryOverride(L"CAMENGINE_SHADER_DIR", "CAMENGINE_SHADER_DIR");
 		if (shaders.empty())
 			shaders = directory / "Shaders";
-		return {directory / "assets", shaders, directory / "imgui-default.ini", stateDirectory()};
+		auto environmentMaps = directoryOverride(L"CAMENGINE_ENVIRONMENT_DIR", "CAMENGINE_ENVIRONMENT_DIR");
+		if (environmentMaps.empty())
+			environmentMaps = directory / "assets" / "environments";
+		return {directory / "assets", environmentMaps, shaders, directory / "imgui-default.ini", stateDirectory()};
 	}
 }
 

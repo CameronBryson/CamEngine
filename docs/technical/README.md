@@ -9,6 +9,7 @@ The documentation describes the local `AI-` working tree investigated on Decembe
 - [System architecture](architecture.md) maps the boundaries, data ownership, traversal order, and important implementation trade-offs.
 - [Runtime and scene](runtime.md) explains process startup, frame scheduling, components, relationships, transforms, camera, input, debug UI, and teardown.
 - [Rendering pipeline](rendering.md) follows the CPU pass sequence, render lists, light data, targets, bindings, and OpenGL state.
+- [Frame capture](frame-capture-plan.md) covers the F12 screenshot shortcut, intermediate pass files and image formats.
 - [Shaders and graphics algorithms](shaders.md) describes program interfaces, coordinate spaces, BRDF and shadow math, SSAO, SSR, anti-aliasing, bloom, and compositing.
 - [Graphics resources and assets](resources.md) follows Assimp import, vertex layout, materials and textures, cache identity, wrapper lifetimes, and HDR environment preprocessing.
 - [Build and verification](build-and-verification.md) records toolchain and dependency wiring, portability constraints, and reproducible checks.

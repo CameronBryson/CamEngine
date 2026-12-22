@@ -442,6 +442,9 @@ def verify_launch(project, ordinary_build, caller, artifacts, env, configuration
     ):
         log = artifacts / f"{configuration}-{name}-smoke.log"
         verify_smoke(app, cwd, log, {**env, **extra_env, "CAMENGINE_STATE_DIR": str(state)})
+        environment = (project if name == "editor" else app.parent) / "assets/environments/newport_loft.hdr"
+        require(f"Successfully loaded environment map 'default' from '{environment}'" in log.read_text(encoding="utf-8"),
+                f"Environment map was loaded from the wrong directory; see {log}")
         require(all("Entering main loop" in (state / "logs" / file).read_text(encoding="utf-8")
                     for file in ("engine.log", "engine_rotating.log")), f"Missing state logs; see {log}")
         settings = layout.read_text(encoding="utf-8")
@@ -470,20 +473,20 @@ def verify_launch(project, ordinary_build, caller, artifacts, env, configuration
     psd16_payload = b"\xf9\xff\xf9\xff\xf9\x00\xf9\x00\xf9\x00\xf9\x00"
     jpeg = (install / "assets/Helmet/Default_albedo.jpg").read_bytes()
     for label, relative, replacement, expected_message, suppress in (
-        ("short-tga", "newport_loft.hdr", tga + row, "Required environment 'default'", False),
-        ("short-bmp", "newport_loft.hdr", bmp + row, "Required environment 'default'", False),
-        ("short-jpeg", "newport_loft.hdr", jpeg[:len(jpeg) * 9 // 10], "Required environment 'default'", False),
-        ("unsupported-psd16-rle-truncated", "newport_loft.hdr", psd16_header + psd16_payload[:6],
+        ("short-tga", "environments/newport_loft.hdr", tga + row, "Required environment 'default'", False),
+        ("short-bmp", "environments/newport_loft.hdr", bmp + row, "Required environment 'default'", False),
+        ("short-jpeg", "environments/newport_loft.hdr", jpeg[:len(jpeg) * 9 // 10], "Required environment 'default'", False),
+        ("unsupported-psd16-rle-truncated", "environments/newport_loft.hdr", psd16_header + psd16_payload[:6],
          "Required environment 'default'", False),
-        ("unsupported-psd16-rle-complete", "newport_loft.hdr", psd16_header + psd16_payload,
+        ("unsupported-psd16-rle-complete", "environments/newport_loft.hdr", psd16_header + psd16_payload,
          "Required environment 'default'", False),
         ("missing-helmet", "Helmet/DamagedHelmet.gltf", None, "Required model 'Helmet'", False),
         ("empty-helmet", "Helmet/DamagedHelmet.gltf", b'{"asset":{"version":"2.0"},"scenes":[{"nodes":[0]}],"nodes":[{}]}',
          "Required model 'Helmet'", True),
-        ("corrupt-environment", "newport_loft.hdr", b"invalid HDR", "Required environment 'default'", False),
-        ("truncated-environment", "newport_loft.hdr", flat_hdr_header + rgbe * 5,
+        ("corrupt-environment", "environments/newport_loft.hdr", b"invalid HDR", "Required environment 'default'", False),
+        ("truncated-environment", "environments/newport_loft.hdr", flat_hdr_header + rgbe * 5,
          "Required environment 'default'", False),
-        ("truncated-environment-logs-off", "newport_loft.hdr", flat_hdr_header + rgbe * 5,
+        ("truncated-environment-logs-off", "environments/newport_loft.hdr", flat_hdr_header + rgbe * 5,
          "Required environment 'default'", True),
     ):
         asset = install / "assets" / relative
@@ -511,7 +514,7 @@ def verify_launch(project, ordinary_build, caller, artifacts, env, configuration
         finally:
             original.replace(asset)
 
-    hdr = install / "assets" / "newport_loft.hdr"
+    hdr = install / "assets/environments/newport_loft.hdr"
     original_hdr = hdr.with_suffix(".hdr.original")
     hdr.rename(original_hdr)
     try:
@@ -559,9 +562,23 @@ def verify_launch(project, ordinary_build, caller, artifacts, env, configuration
     verify_staging(project, output)
 
 
+def verify_scene_capture(root):
+    folders = list(root.iterdir())
+    require(len(folders) == 1 and not folders[0].name.endswith(".partial"), "Expected one completed F12 capture")
+    folder = folders[0]
+    expected = {"final.png", "albedo.png", "normals.png", "depth.png", "ambient_occlusion.png"}
+    require({path.name for path in folder.iterdir()} == expected, "Expected a flat folder of selected PNGs")
+    for name in expected:
+        with (folder / name).open("rb") as image:
+            header = image.read(26)
+        size = (1000, 560) if name == "ambient_occlusion.png" else (2000, 1120)
+        require(header.startswith(b"\x89PNG\r\n\x1a\n") and struct.unpack_from(">II", header, 16) == size and
+                header[25] in (0, 2), f"Expected an opaque native-resolution PNG for {name}")
+
+
 def verify(scratch, artifacts, msbuild, graphics):
     env = dict(os.environ)
-    for key in ("SPDLOG_LEVEL", "CAMENGINE_SHADER_DIR", "CAMENGINE_STATE_DIR"):
+    for key in ("SPDLOG_LEVEL", "CAMENGINE_SHADER_DIR", "CAMENGINE_ENVIRONMENT_DIR", "CAMENGINE_STATE_DIR"):
         env.pop(key, None)
     if not graphics:
         verify_bootstrap(scratch, artifacts, env)
@@ -581,6 +598,7 @@ def verify(scratch, artifacts, msbuild, graphics):
             cwd = scratch / suffix
             cwd.mkdir()
             suite = "graphics" if graphics else "cpu"
+            env["CAMENGINE_SCREENSHOT_DIR"] = str(cwd / "screenshots")
             result = run_logged([str(binaries / "CamEngineVerification.exe"), suite, str(project)],
                                 artifacts / f"{suffix}-{suite}.log", cwd=cwd, env=env, timeout=90)
             errors = [line for line in result.splitlines() if "[error]" in line or "[critical]" in line]
@@ -610,21 +628,25 @@ def verify(scratch, artifacts, msbuild, graphics):
                                     for line in diagnostics) and message not in filtered
                                 for message, filename in RELOAD_FAILURES),
                             f"{suffix} reload diagnostics did not survive {level}; see {stderr_log}")
-                for suite, marker in (("startup", "Startup fixtures PASS"), ("admission", "Admission fixtures PASS")):
+                for suite, marker in (("startup", "Startup fixtures PASS"), ("admission", "Admission fixtures PASS"),
+                                      ("capture", "Saved ")):
                     log = artifacts / f"{suffix}-{suite}.log"
                     fixture = binaries / "CamEngineVerification.exe"
-                    if suite == "startup":
+                    if suite in ("startup", "capture"):
                         # Exercise firstInit with the same executable-relative assets as the ordinary app.
                         staged_fixture = ordinary_build / configuration / "bin" / fixture.name
                         shutil.copyfile(fixture, staged_fixture)
                         fixture = staged_fixture
                     try:
                         output = run_logged([str(fixture), suite, str(project)], log, cwd=cwd,
-                                            env={**env, "CAMENGINE_STATE_DIR": str(cwd / "state")}, timeout=90)
+                                            env={**env, "CAMENGINE_STATE_DIR": str(cwd / "state"),
+                                                 "CAMENGINE_SCREENSHOT_DIR": str(cwd / "scene")}, timeout=90)
                     finally:
-                        if suite == "startup":
+                        if suite in ("startup", "capture"):
                             staged_fixture.unlink()
                     require(marker in output, f"Missing {suite} completion marker; see {log}")
+                    if suite == "capture":
+                        verify_scene_capture(cwd / "scene")
             else:
                 require(not errors, f"{suffix} emitted engine errors; see {artifacts}")
                 require(("Verification Trace visible" in result) == (mode == "trace") and

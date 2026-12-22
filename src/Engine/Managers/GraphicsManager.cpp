@@ -35,10 +35,9 @@ void GraphicsManager::loadResources()
 	requireModel("Sponza", "Sponza/Sponza.gltf");
 	requireModel("Glass", "scene.gltf");
 
-	const auto panorama = (paths.assets / "newport_loft.hdr").make_preferred().string();
+	const auto panorama = (paths.environmentMaps / "newport_loft.hdr").make_preferred().string();
 	std::string reason;
-	if (!loadEnvironmentMap("default", panorama, getShader("equirectangularToCubemap"),
-							getShader("irradiance"), getShader("prefilter"), getShader("brdf"), &reason))
+	if (!selectEnvironment(panorama, reason))
 		throw std::runtime_error(fmt::format("Required environment 'default' could not be baked from '{}': {}", panorama, reason));
 }
 
@@ -77,6 +76,7 @@ void GraphicsManager::clear()
 	mMaterialMap.clear();
 	mModelMap.clear();
 	mEnvironmentMap.clear();
+	mActiveEnvironmentPath.clear();
 }
 
 bool GraphicsManager::loadShader(const StartupShader& shader, const std::filesystem::path& directory)
@@ -763,6 +763,25 @@ std::shared_ptr<EnvironmentMap> GraphicsManager::loadEnvironmentMap(std::string 
 	}
 }
 
+
+bool GraphicsManager::selectEnvironment(const std::filesystem::path& panorama, std::string& failureReason)
+{
+	failureReason.clear();
+	const auto path = panorama.string();
+	const bool initialLoad = mActiveEnvironmentPath.empty();
+	auto environment = loadEnvironmentMap(initialLoad ? "default" : path, path, getShader("equirectangularToCubemap"),
+											getShader("irradiance"), getShader("prefilter"), getShader("brdf"), &failureReason);
+	if (!environment)
+		return false;
+
+	// Keep the startup bake cached by path when the renderer's default alias changes.
+	if (initialLoad)
+		mEnvironmentMap[path] = std::move(environment);
+	else
+		mEnvironmentMap["default"] = std::move(environment);
+	mActiveEnvironmentPath = panorama;
+	return true;
+}
 
 std::shared_ptr<EnvironmentMap> GraphicsManager::getEnvironmentMap(const std::string& name)
 {
