@@ -286,9 +286,9 @@ namespace
 		require(model && model->getMeshes().size() == 1 && model->getMeshes().front().mesh->getVertices().size() == 3,
 				"Engine imports the Assimp triangle through its mesh upload path");
 		const auto& transform = model->getMeshes().front().localTransform;
-		expectBaselineFailure("CE-RES-001", nearlyEqual(transform[3].x, 0.0f) && nearlyEqual(transform[3].y, 0.0f) &&
-							  nearlyEqual(transform[0].w, 3.0f) && nearlyEqual(transform[1].w, 2.0f),
-							  "imported translations land in the matrix bottom row");
+		require(nearlyEqual(transform[3].x, 3.0f) && nearlyEqual(transform[3].y, 2.0f) && nearlyEqual(transform[3].z, 0.0f) &&
+					nearlyEqual(transform[3].w, 1.0f) && nearlyEqual(transform[0].w, 0.0f) && nearlyEqual(transform[1].w, 0.0f),
+				"CE-RES-001: nested imported translations compose into the matrix translation column");
 	}
 }
 
