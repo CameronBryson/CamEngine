@@ -19,6 +19,12 @@
 #include "platform.hpp"
 #include "Shader.hpp"
 #include <string>
+#include <stdexcept>
+#ifdef CAMENGINE_STARTUP_VERIFICATION
+#include "../../../tests/StartupOverrides.hpp"
+#define ImGui_ImplGlfw_InitForOpenGL startup_fixture::initImGuiGlfw
+#define ImGui_ImplOpenGL3_Init startup_fixture::initImGuiOpenGl
+#endif
 #define GLM_ENABLE_EXPERIMENTAL
 #include "glm/ext/matrix_clip_space.hpp"
 #include "glm/ext/matrix_transform.hpp"
@@ -120,17 +126,26 @@ void SRender::render(float dt)
 
 }
 
-void SRender::shutdown()
+void SRender::ImGuiContextDeleter::operator()(ImGuiContext* context) const
 {
-	ImGui_ImplOpenGL3_Shutdown();
-	ImGui_ImplGlfw_Shutdown();
-	ImGui::DestroyContext();
+	ImGui::SetCurrentContext(context);
+	const auto& io = ImGui::GetIO();
+	if (io.BackendRendererUserData)
+		ImGui_ImplOpenGL3_Shutdown();
+	if (io.BackendPlatformUserData)
+		ImGui_ImplGlfw_Shutdown();
+	ImGui::DestroyContext(context);
 }
+
 void SRender::initImGui()
 {
 	GLFWwindow* window = GameManager::getGLFWWindow();
+	if (ImGui::GetCurrentContext())
+		throw std::runtime_error("Cannot initialize the scene while another ImGui context is active");
 	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
+	mImGuiContext.reset(ImGui::CreateContext());
+	if (!mImGuiContext)
+		throw std::runtime_error("Failed to create the ImGui context");
 	ImGuiIO& io = ImGui::GetIO();
 	io.IniFilename = nullptr;
 
@@ -165,14 +180,17 @@ void SRender::initImGui()
 	ImGuiStyle& style = ImGui::GetStyle();
 	style.ScaleAllSizes(dpi_scale);
 
-	int fbWidth, fbHeight;
-	glfwGetFramebufferSize(window, &fbWidth, &fbHeight);
-
-
 	ImGui::StyleColorsDark();
-	ImGui_ImplGlfw_InitForOpenGL(window, true);
+	if (!ImGui_ImplGlfw_InitForOpenGL(window, true))
+		throw std::runtime_error("Failed to initialize the ImGui GLFW backend");
+	if (!ImGui_ImplOpenGL3_Init("#version 460"))
+		throw std::runtime_error("Failed to initialize the ImGui OpenGL backend");
+	{
+		const gl::ResourceErrorScope errors;
+		if (!ImGui_ImplOpenGL3_CreateDeviceObjects())
+			throw std::runtime_error("Failed to create ImGui OpenGL device objects. See the backend error on stderr.");
+	}
 	engine_util::installInputCallbacks(window);
-	ImGui_ImplOpenGL3_Init("#version 460");
 }
 
 void SRender::initFramebuffers()
@@ -190,17 +208,13 @@ void SRender::initFramebuffers()
 			{ FrameBufferAttachmentType::Depth, FrameBufferTextureFormat::Depth32F }
 	};
 
-	mDirectionalShadowMapBuffer = std::make_shared<FrameBuffer>(mShadowMapWidth, mShadowMapHeight, depthAttachment);
+	mDirectionalShadowMapBuffer = std::make_shared<FrameBuffer>(mShadowMapWidth, mShadowMapHeight, depthAttachment, 1, "Directional Shadow FBO");
 	GL_LABEL_OBJECT(GL_FRAMEBUFFER, mDirectionalShadowMapBuffer->getRendererID(), "Directional Shadow FBO");
 	mDirectionalShadowMapBuffer->getDepthAttachment().setShadowSamplerParameters();
-	if (!mDirectionalShadowMapBuffer->isComplete())
-		throw std::runtime_error("Directional shadow map framebuffer setup failed!");
 
-	mSpotShadowMapBuffer = std::make_shared<FrameBuffer>(mShadowMapWidth, mShadowMapHeight, depthAttachment);
+	mSpotShadowMapBuffer = std::make_shared<FrameBuffer>(mShadowMapWidth, mShadowMapHeight, depthAttachment, 1, "Spot Shadow FBO");
 	GL_LABEL_OBJECT(GL_FRAMEBUFFER, mSpotShadowMapBuffer->getRendererID(), "Spot Shadow FBO");
 	mSpotShadowMapBuffer->getDepthAttachment().setShadowSamplerParameters();
-	if (!mSpotShadowMapBuffer->isComplete())
-		throw std::runtime_error("Spot shadow map framebuffer setup failed!");
 
 	// Point shadow map FBO (cubemap)
 	auto depthCubemapAttachment =
@@ -208,11 +222,9 @@ void SRender::initFramebuffers()
 			{ FrameBufferAttachmentType::DepthCubemap, FrameBufferTextureFormat::Depth32F }
 	};
 
-	mPointShadwMapBuffer = std::make_shared<FrameBuffer>(mShadowMapWidth, mShadowMapHeight, depthCubemapAttachment);
+	mPointShadwMapBuffer = std::make_shared<FrameBuffer>(mShadowMapWidth, mShadowMapHeight, depthCubemapAttachment, 1, "Point Shadow FBO");
 	GL_LABEL_OBJECT(GL_FRAMEBUFFER, mPointShadwMapBuffer->getRendererID(), "Point Shadow FBO");
 	mPointShadwMapBuffer->getDepthAttachment().setShadowSamplerParameters();
-	if (!mPointShadwMapBuffer->isComplete())
-		throw std::runtime_error("Point shadow map framebuffer setup failed!");
 
 	// G-Buffer FBO. Velocity must be signed, and emissive can exceed 1.
 	std::vector<FrameBufferAttachmentSpecification> gBufferAttachments = {
@@ -222,12 +234,8 @@ void SRender::initFramebuffers()
 		{ FrameBufferAttachmentType::Color,  FrameBufferTextureFormat::RGBA16F },
 		{ FrameBufferAttachmentType::Depth,  FrameBufferTextureFormat::Depth32F }
 	};
-	mGBuffer = std::make_shared<FrameBuffer>(settings::window_width, settings::window_height, gBufferAttachments);
+	mGBuffer = std::make_shared<FrameBuffer>(settings::window_width, settings::window_height, gBufferAttachments, 1, "G-Buffer FBO");
 	GL_LABEL_OBJECT(GL_FRAMEBUFFER, mGBuffer->getRendererID(), "G-Buffer FBO");
-	if (!mGBuffer->isComplete())
-	{
-		throw std::runtime_error("GBuffer framebuffer setup failed!");
-	}
 
 	// HDR FBO
 	std::vector<FrameBufferAttachmentSpecification> hdrAttachments = {
@@ -235,10 +243,8 @@ void SRender::initFramebuffers()
 		{ FrameBufferAttachmentType::Depth,  FrameBufferTextureFormat::Depth32F }
 	};
 
-	mHDRFrameBuffer = std::make_shared<FrameBuffer>(settings::window_width, settings::window_height, hdrAttachments);
+	mHDRFrameBuffer = std::make_shared<FrameBuffer>(settings::window_width, settings::window_height, hdrAttachments, 1, "HDR FBO");
 	GL_LABEL_OBJECT(GL_FRAMEBUFFER, mHDRFrameBuffer->getRendererID(), "HDR FBO");
-	if (!mHDRFrameBuffer->isComplete())
-		throw std::runtime_error("HDR framebuffer setup failed!");
 
 	auto ldrColorAttachment =
 		std::vector<FrameBufferAttachmentSpecification>{
@@ -248,45 +254,43 @@ void SRender::initFramebuffers()
 		std::vector<FrameBufferAttachmentSpecification>{
 			{ FrameBufferAttachmentType::Color, FrameBufferTextureFormat::RGBA16F }
 	};
-	mBloomFrameBuffer = std::make_shared<FrameBuffer>(settings::window_width / 2, settings::window_height / 2, bloomAttachment);
+	mBloomFrameBuffer = std::make_shared<FrameBuffer>(settings::window_width / 2, settings::window_height / 2, bloomAttachment, 1, "Bloom FBO");
 	for (auto& i : mPingPongFBO)
 	{
-		i = std::make_shared<FrameBuffer>(settings::window_width / 2, settings::window_height / 2, bloomAttachment);
-		if (!i->isComplete())
-			throw std::runtime_error("Ping-pong framebuffer setup failed!");
+		i = std::make_shared<FrameBuffer>(settings::window_width / 2, settings::window_height / 2, bloomAttachment, 1, "Bloom ping-pong FBO");
 	}
 	mSSAOBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width / 2,
 		settings::window_height / 2,
-		ldrColorAttachment
+		ldrColorAttachment, 1, "SSAO FBO"
 	);
 
 	// SSAO Blur buffer
 	mSSAOBlurBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width / 2,
 		settings::window_height / 2,
-		ldrColorAttachment
+		ldrColorAttachment, 1, "SSAO blur FBO"
 	);
 
 	mFXAAFrameBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width,
 		settings::window_height,
-		ldrColorAttachment
+		ldrColorAttachment, 1, "FXAA FBO"
 	);
 	mTAACurrentFrameBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width,
 		settings::window_height,
-		ldrColorAttachment
+		ldrColorAttachment, 1, "TAA current FBO"
 	);
 	mTAAPreviousFrameBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width,
 		settings::window_height,
-		ldrColorAttachment
+		ldrColorAttachment, 1, "TAA previous FBO"
 	);
 	mSSRBuffer = std::make_shared<FrameBuffer>(
 		settings::window_width,
 		settings::window_height,
-		ldrColorAttachment
+		ldrColorAttachment, 1, "SSR FBO"
 	);
 
 }
@@ -306,7 +310,9 @@ void SRender::calculateSceneBounds()
 		const auto& transformComp = view.get<CTransform>(entity);
 		const auto& modelComp = view.get<CModel>(entity);
 		const auto& model = GameManager::mGraphicsManager->getModel(modelComp.name);
-		auto& meshes = model->getMeshes();
+		if (!model)
+			throw std::runtime_error(fmt::format("Scene references unavailable model '{}'", modelComp.name));
+		const auto& meshes = model->getMeshes();
 
 		for (const auto& meshInstance : meshes)
 		{
@@ -562,7 +568,9 @@ void SRender::buildRenderLists()
 		const auto& modelComp = modelView.get<CModel>(entity);
 		const auto& transformComp = modelView.get<CTransform>(entity);
 		auto model = GameManager::mGraphicsManager->getModel(modelComp.name);
-		auto meshes = model->getMeshes();
+		if (!model)
+			throw std::runtime_error(fmt::format("Scene references unavailable model '{}'", modelComp.name));
+		const auto& meshes = model->getMeshes();
 
 		for (const auto& meshInstance : meshes)
 		{
@@ -1636,20 +1644,23 @@ void SRender::generateSSAONoise()
 		ssaoNoise.push_back(noise);
 	}
 
-	// Create OpenGL texture for noise
-	GLuint noiseTexture;
-	GL_CHECK(glGenTextures(1, &noiseTexture));
-	GL_CHECK(glBindTexture(GL_TEXTURE_2D, noiseTexture));
-	GL_CHECK(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, SSAO_NOISE_SIZE, SSAO_NOISE_SIZE, 0, GL_RGB, GL_FLOAT, ssaoNoise.data()));
-
-	// Set texture parameters - we want to repeat the noise texture
-	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST));
-	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST));
-	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT));
-	GL_CHECK(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT));
-
-	// Create and store the texture object
-	mSSAONoise = std::make_shared<Texture>(noiseTexture, SSAO_NOISE_SIZE, SSAO_NOISE_SIZE);
+	const gl::ResourceErrorScope errors;
+	GLuint noiseTexture = 0;
+	glad_glGenTextures(1, &noiseTexture);
+	Texture candidate(noiseTexture, SSAO_NOISE_SIZE, SSAO_NOISE_SIZE);
+	errors.requireSuccess("SSAO noise texture allocation");
+	if (!noiseTexture)
+		throw std::runtime_error("Could not allocate an SSAO noise texture name");
+	glad_glBindTexture(GL_TEXTURE_2D, noiseTexture);
+	errors.requireSuccess("SSAO noise texture binding");
+	glad_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, SSAO_NOISE_SIZE, SSAO_NOISE_SIZE, 0, GL_RGB, GL_FLOAT, ssaoNoise.data());
+	errors.requireSuccess("SSAO noise texture storage");
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	errors.requireSuccess("SSAO noise texture sampling");
+	mSSAONoise = std::make_shared<Texture>(std::move(candidate));
 }
 
 void SRender::generateHaltonSequence()

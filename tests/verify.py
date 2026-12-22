@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -457,6 +458,71 @@ def verify_launch(project, ordinary_build, caller, artifacts, env, configuration
         require(not (cwd / "logs").exists() and not (cwd / "imgui.ini").exists(),
                 f"Smoke wrote state to caller directory {cwd}")
 
+    flat_hdr_header = b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 4\n"
+    rgbe = bytes((128, 64, 32, 129))
+    row = bytes((0, 0, 255)) * 4
+    tga = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, 4, 2, 24, 0)
+    bmp = b"BM" + struct.pack("<IIIIiiHHIIiiII", 78, 0, 54, 40, 4, 2, 1, 24, 0, 24, 0, 0, 0, 0)
+    psd16_header = (
+        b"8BPS" + struct.pack(">H6sHIIHHIIIH", 1, b"\x00" * 6, 3, 2, 4, 16, 3, 0, 0, 0, 1)
+        + struct.pack(">6H", 2, 2, 2, 2, 2, 2)
+    )
+    psd16_payload = b"\xf9\xff\xf9\xff\xf9\x00\xf9\x00\xf9\x00\xf9\x00"
+    jpeg = (install / "assets/Helmet/Default_albedo.jpg").read_bytes()
+    for label, relative, replacement, expected_message, suppress in (
+        ("short-tga", "newport_loft.hdr", tga + row, "Required environment 'default'", False),
+        ("short-bmp", "newport_loft.hdr", bmp + row, "Required environment 'default'", False),
+        ("short-jpeg", "newport_loft.hdr", jpeg[:len(jpeg) * 9 // 10], "Required environment 'default'", False),
+        ("unsupported-psd16-rle-truncated", "newport_loft.hdr", psd16_header + psd16_payload[:6],
+         "Required environment 'default'", False),
+        ("unsupported-psd16-rle-complete", "newport_loft.hdr", psd16_header + psd16_payload,
+         "Required environment 'default'", False),
+        ("missing-helmet", "Helmet/DamagedHelmet.gltf", None, "Required model 'Helmet'", False),
+        ("empty-helmet", "Helmet/DamagedHelmet.gltf", b'{"asset":{"version":"2.0"},"scenes":[{"nodes":[0]}],"nodes":[{}]}',
+         "Required model 'Helmet'", True),
+        ("corrupt-environment", "newport_loft.hdr", b"invalid HDR", "Required environment 'default'", False),
+        ("truncated-environment", "newport_loft.hdr", flat_hdr_header + rgbe * 5,
+         "Required environment 'default'", False),
+        ("truncated-environment-logs-off", "newport_loft.hdr", flat_hdr_header + rgbe * 5,
+         "Required environment 'default'", True),
+    ):
+        asset = install / "assets" / relative
+        original = asset.with_suffix(asset.suffix + ".original")
+        asset.rename(original)
+        try:
+            if replacement is not None:
+                asset.write_bytes(replacement)
+            log = artifacts / f"{configuration}-{label}.log"
+            stderr_log = artifacts / f"{configuration}-{label}.stderr.log"
+            failure_env = {**env, "CAMENGINE_STATE_DIR": str(state)}
+            if suppress:
+                failure_env["SPDLOG_LEVEL"] = "off"
+            result = run_logged([str(install / exe.name)], log, cwd=caller, env=failure_env,
+                                timeout=90, expected=1, stderr_log=stderr_log)
+            errors = stderr_log.read_text(encoding="utf-8", errors="replace")
+            require(expected_message in errors and str(asset) in errors and "Entering main loop" not in result and
+                    (suppress or "OpenGL shutdown complete" in result), f"Required asset did not fail cleanly; see {log}")
+            if label.startswith(("short-", "unsupported-")):
+                require("Could not decode panorama" in errors and "Successfully loaded environment map" not in result,
+                        f"Rejected image did not fail at decode admission; see {stderr_log}")
+            if label.startswith("truncated-environment"):
+                require("Truncated HDR pixel data" in errors and "Successfully loaded environment map" not in result,
+                        f"Truncated HDR did not fail at decode admission; see {stderr_log}")
+        finally:
+            original.replace(asset)
+
+    hdr = install / "assets" / "newport_loft.hdr"
+    original_hdr = hdr.with_suffix(".hdr.original")
+    hdr.rename(original_hdr)
+    try:
+        for kind, content in (("flat-hdr", flat_hdr_header + rgbe * 8), ("tga", tga + row * 2),
+                              ("bmp", bmp + row * 2), ("jpeg", jpeg)):
+            hdr.write_bytes(content)
+            verify_smoke(install / exe.name, caller, artifacts / f"{configuration}-complete-{kind}-smoke.log",
+                         {**env, "CAMENGINE_STATE_DIR": str(state)})
+    finally:
+        original_hdr.replace(hdr)
+
     # The explicit editor shader path remains usable without a staged shader directory.
     (install / "Shaders").rename(install / "unstaged-shaders")
     blocked = caller / f"{configuration}-blocked-state"
@@ -544,6 +610,21 @@ def verify(scratch, artifacts, msbuild, graphics):
                                     for line in diagnostics) and message not in filtered
                                 for message, filename in RELOAD_FAILURES),
                             f"{suffix} reload diagnostics did not survive {level}; see {stderr_log}")
+                for suite, marker in (("startup", "Startup fixtures PASS"), ("admission", "Admission fixtures PASS")):
+                    log = artifacts / f"{suffix}-{suite}.log"
+                    fixture = binaries / "CamEngineVerification.exe"
+                    if suite == "startup":
+                        # Exercise firstInit with the same executable-relative assets as the ordinary app.
+                        staged_fixture = ordinary_build / configuration / "bin" / fixture.name
+                        shutil.copyfile(fixture, staged_fixture)
+                        fixture = staged_fixture
+                    try:
+                        output = run_logged([str(fixture), suite, str(project)], log, cwd=cwd,
+                                            env={**env, "CAMENGINE_STATE_DIR": str(cwd / "state")}, timeout=90)
+                    finally:
+                        if suite == "startup":
+                            staged_fixture.unlink()
+                    require(marker in output, f"Missing {suite} completion marker; see {log}")
             else:
                 require(not errors, f"{suffix} emitted engine errors; see {artifacts}")
                 require(("Verification Trace visible" in result) == (mode == "trace") and

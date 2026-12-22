@@ -1,6 +1,7 @@
 #include "pch.hpp"
 #include "FrameBuffer.hpp"
 #include <iostream>
+#include <stdexcept>
 #include <glad/glad.h>
 #include "Texture.hpp"
 #include <OpenGLUtil.hpp>
@@ -132,18 +133,31 @@ FrameBuffer::FrameBuffer(
 	, mSamples(samples)
 	, mAttachmentSpecs(std::move(attachments))
 {
-	LOG_DEBUG(logging::gGraphicsLogger, "Creating framebuffer: unnamed ({0}x{1}, {2} samples)",
-			  width, height, samples);
+	LOG_DEBUG(logging::gGraphicsLogger, "Creating framebuffer '{}' ({}x{}, {} samples)", label, width, height, samples);
 
-	ASSERT_LOG(logging::gGraphicsLogger, width > 0 && height > 0, "Invalid framebuffer dimensions: {}x{}", width, height);
-	ASSERT_LOG(logging::gGraphicsLogger, samples >= 1, "Invalid sample count: {}", samples);
+	if (width <= 0 || height <= 0 || samples < 1)
+		throw std::runtime_error(fmt::format("Invalid framebuffer dimensions or sample count for '{}': {}x{}, {} samples",
+										 label, width, height, samples));
 
 	mViewportX = 0;
 	mViewportY = 0;
 	mViewportW = width;
 	mViewportH = height;
 
-	createFramebuffer();
+	try
+	{
+		createFramebuffer();
+	}
+	catch (const std::runtime_error& error)
+	{
+		cleanup();
+		throw std::runtime_error(fmt::format("Framebuffer '{}': {}", label, error.what()));
+	}
+	catch (...)
+	{
+		cleanup();
+		throw;
+	}
 }
 
 FrameBuffer::~FrameBuffer()
@@ -548,30 +562,25 @@ void FrameBuffer::attachExternalTexture(
 	int mipLevel) const
 {
 	if (textureID == 0)
-	{
-		LOG_ERROR(logging::gGraphicsLogger, "Cannot attach invalid (zero) texture ID");
-		return;
-	}
+		throw std::runtime_error("Cannot attach an invalid external texture");
 
-	bind();
+	const gl::ResourceErrorScope errors;
+	glad_glBindFramebuffer(GL_FRAMEBUFFER, mRendererID);
+	glad_glViewport(mViewportX, mViewportY, mViewportW, mViewportH);
+	errors.requireSuccess("External texture framebuffer binding");
 
 	if (target == GL_TEXTURE_CUBE_MAP)
-	{
-		Texture::framebufferTexture(GL_FRAMEBUFFER, attachment, textureID, mipLevel);
-	}
+		glad_glFramebufferTexture(GL_FRAMEBUFFER, attachment, textureID, mipLevel);
 	else
-	{
-		Texture::framebufferTexture2D(GL_FRAMEBUFFER, attachment, target, textureID, mipLevel);
-	}
+		glad_glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, target, textureID, mipLevel);
+	errors.requireSuccess("External framebuffer attachment");
 
 	// Verify attachment was successful
-	unsigned int status = checkFramebufferStatus(GL_FRAMEBUFFER);
+	const auto status = glad_glCheckFramebufferStatus(GL_FRAMEBUFFER);
+	errors.requireSuccess("External framebuffer status");
 	if (status != GL_FRAMEBUFFER_COMPLETE)
-	{
-		LOG_ERROR(logging::gGraphicsLogger,
-				  "Failed to attach external texture to framebuffer 'unnamed' (status: 0x{0:x})",
-				  status);
-	}
+		throw std::runtime_error(fmt::format("External framebuffer attachment is incomplete (target 0x{:x}, mip {}, status 0x{:x})",
+											 target, mipLevel, status));
 }
 
 void FrameBuffer::invalidate()
@@ -588,278 +597,96 @@ void FrameBuffer::createFramebuffer()
 	LOG_DEBUG(logging::gGraphicsLogger, "Creating framebuffer with {0} attachment specifications",
 			  mAttachmentSpecs.size());
 
-	genFramebuffers(1, &mRendererID);
-	ASSERT_LOG(logging::gGraphicsLogger, mRendererID != 0, "Failed to generate framebuffer ID");
+	const gl::ResourceErrorScope errors;
+	glad_glGenFramebuffers(1, &mRendererID);
+	errors.requireSuccess("Framebuffer allocation");
+	if (!mRendererID)
+		throw std::runtime_error("Could not allocate a framebuffer name");
+	glad_glBindFramebuffer(GL_FRAMEBUFFER, mRendererID);
+	errors.requireSuccess("Framebuffer binding");
 
-
-	bindFramebuffer(GL_FRAMEBUFFER, mRendererID);
-
-	GLuint colorAttachmentIndex = 0;
 	std::vector<GLenum> drawBuffers;
-
 	for (const auto& spec : mAttachmentSpecs)
 	{
-		GLenum glInternalFormat = toGLInternalFormat(spec.Format);
-		GLenum glFormat = toGLFormat(spec.Format);
-		GLenum glType = toGLType(spec.Format);
+		const GLenum internal = toGLInternalFormat(spec.Format);
+		const GLenum format = toGLFormat(spec.Format);
+		const GLenum type = toGLType(spec.Format);
+		const GLenum point = getAttachmentPoint(spec.Type, static_cast<int>(drawBuffers.size()));
+		if (!internal || !format || !type || !point)
+			throw std::runtime_error("Unsupported framebuffer attachment");
 
-		if (glInternalFormat == 0 || glFormat == 0 || glType == 0)
-		{
-			LOG_ERROR(logging::gGraphicsLogger, "Unsupported framebuffer format: {0}",
-					  static_cast<int>(spec.Format));
-			continue;
-		}
-
-		// Create a texture ID
-		GLuint texID = 0;
-		Texture::genTextures(1, &texID);
-		if (texID == 0)
-		{
-			LOG_ERROR(logging::gGraphicsLogger, "Failed to generate texture ID for framebuffer attachment");
-			continue;
-		}
-
-		// Set debug label for texture if we have attachment name
+		const bool cube = spec.Type == FrameBufferAttachmentType::DepthCubemap && mSamples <= 1;
+		const GLenum target = cube ? GL_TEXTURE_CUBE_MAP :
+			(mSamples > 1 ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D);
+		GLuint id = 0;
+		glad_glGenTextures(1, &id);
+		Texture attachment(id, mWidth, mHeight, cube ? Texture::Type::CUBEMAP : Texture::Type::TEXTURE_2D);
+		errors.requireSuccess("Attachment name allocation");
+		if (!id)
+			throw std::runtime_error("Could not allocate a framebuffer attachment name");
+		glad_glBindTexture(target, id);
+		errors.requireSuccess("Attachment binding");
 		if (!spec.Name.empty())
-		{
-			std::string texLabel = spec.Name + " Texture";
-			gl::labelObject(GL_TEXTURE, texID, texLabel.c_str());
-		}
-
-		// Decide how to bind texture based on type/samples
-		GLenum bindTarget = (mSamples > 1) ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D;
-
-		// Special handling for cubemap depth attachment
-		if (spec.Type == FrameBufferAttachmentType::DepthCubemap && mSamples <= 1)
-		{
-			bindTarget = GL_TEXTURE_CUBE_MAP;
-			Texture::bindTexture(bindTarget, texID);
-
-			for (int face = 0; face < 6; ++face)
-			{
-				Texture::texImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face,
-									0,
-									glInternalFormat,
-									mWidth,
-									mHeight,
-									0,
-									glFormat,
-									glType,
-									nullptr);
-			}
-
-			// Setup cubemap parameters
-			Texture::texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-			Texture::texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-			Texture::texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			Texture::texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-			Texture::texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-			// Enable depth comparison for shadow sampling
-			Texture::texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-			Texture::texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-
-			// Attach as depth-only
-			Texture::framebufferTexture(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, texID, 0);
-
-			// Wrap in our universal Texture class
-			auto attachmentTexture = std::make_unique<Texture>(texID, mWidth, mHeight, Texture::Type::CUBEMAP);
-
-			mDepthAttachment = std::move(attachmentTexture);
-
-			// Disable color buffer for a depth-only cubemap
-			drawBuffer(GL_NONE);
-			readBuffer(GL_NONE);
-
-			continue; // Done handling this attachment
-		}
-
-		// Regular 2D texture or 2D multisampled texture handling
-		Texture::bindTexture(bindTarget, texID);
+			gl::labelObject(GL_TEXTURE, id, spec.Name.c_str());
 
 		if (mSamples > 1)
+			glad_glTexImage2DMultisample(target, mSamples, internal, mWidth, mHeight, GL_FALSE);
+		else if (cube)
 		{
-			// Multisampled texture
-			Texture::texImage2DMultisample(
-				GL_TEXTURE_2D_MULTISAMPLE,
-				mSamples,
-				glInternalFormat,
-				mWidth,
-				mHeight,
-				GL_FALSE
-			);
+			for (unsigned int face = 0; face < 6; ++face)
+			{
+				glad_glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, internal, mWidth, mHeight, 0, format, type, nullptr);
+				errors.requireSuccess("Depth cubemap storage");
+			}
 		}
 		else
-		{
-			// Regular 2D texture
-			Texture::texImage2D(
-				GL_TEXTURE_2D,
-				0,
-				glInternalFormat,
-				mWidth,
-				mHeight,
-				0,
-				glFormat,
-				glType,
-				nullptr
-			);
+			glad_glTexImage2D(target, 0, internal, mWidth, mHeight, 0, format, type, nullptr);
+		errors.requireSuccess("Attachment storage");
 
-			// Set texture parameters for non-multisampled textures
-			Texture::texParameteri(bindTarget, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-			Texture::texParameteri(bindTarget, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-			Texture::texParameteri(bindTarget, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			Texture::texParameteri(bindTarget, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		if (mSamples <= 1)
+		{
+			glad_glTexParameteri(target, GL_TEXTURE_MIN_FILTER, cube ? GL_NEAREST : GL_LINEAR);
+			glad_glTexParameteri(target, GL_TEXTURE_MAG_FILTER, cube ? GL_NEAREST : GL_LINEAR);
+			glad_glTexParameteri(target, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+			glad_glTexParameteri(target, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			if (cube)
+			{
+				glad_glTexParameteri(target, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+				glad_glTexParameteri(target, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+				glad_glTexParameteri(target, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+			}
+			errors.requireSuccess("Attachment sampling");
 		}
 
-		// Create and attach appropriate texture type based on attachment spec
-		std::unique_ptr<Texture> attachmentTexture;
+		if (cube)
+			glad_glFramebufferTexture(GL_FRAMEBUFFER, point, id, 0);
+		else
+			glad_glFramebufferTexture2D(GL_FRAMEBUFFER, point, target, id, 0);
+		errors.requireSuccess("Framebuffer texture attachment");
 
-		switch (spec.Type)
+		if (spec.Type == FrameBufferAttachmentType::Color)
 		{
-		case FrameBufferAttachmentType::Color:
-		{
-			attachmentTexture = std::make_unique<Texture>(texID, mWidth, mHeight, Texture::Type::TEXTURE_2D);
-			GLenum attachmentPoint = GL_COLOR_ATTACHMENT0 + colorAttachmentIndex;
-
-			if (mSamples > 1)
-			{
-				Texture::framebufferTexture2D(
-					GL_FRAMEBUFFER,
-					attachmentPoint,
-					GL_TEXTURE_2D_MULTISAMPLE,
-					texID,
-					0
-				);
-			}
-			else
-			{
-				Texture::framebufferTexture2D(
-					GL_FRAMEBUFFER,
-					attachmentPoint,
-					GL_TEXTURE_2D,
-					texID,
-					0
-				);
-			}
-
-			mColorAttachments.push_back(std::move(attachmentTexture));
-			drawBuffers.push_back(attachmentPoint);
-			colorAttachmentIndex++;
-			break;
+			mColorAttachments.push_back(std::make_unique<Texture>(std::move(attachment)));
+			drawBuffers.push_back(point);
 		}
-
-		case FrameBufferAttachmentType::Depth:
-		{
-			attachmentTexture = std::make_unique<Texture>(texID, mWidth, mHeight, Texture::Type::TEXTURE_2D);
-
-			if (mSamples > 1)
-			{
-				Texture::framebufferTexture2D(
-					GL_FRAMEBUFFER,
-					GL_DEPTH_ATTACHMENT,
-					GL_TEXTURE_2D_MULTISAMPLE,
-					texID,
-					0
-				);
-			}
-			else
-			{
-				Texture::framebufferTexture2D(
-					GL_FRAMEBUFFER,
-					GL_DEPTH_ATTACHMENT,
-					GL_TEXTURE_2D,
-					texID,
-					0
-				);
-			}
-
-			mDepthAttachment = std::move(attachmentTexture);
-			break;
-		}
-
-		case FrameBufferAttachmentType::Stencil:
-		{
-			attachmentTexture = std::make_unique<Texture>(texID, mWidth, mHeight, Texture::Type::TEXTURE_2D);
-
-			if (mSamples > 1)
-			{
-				Texture::framebufferTexture2D(
-					GL_FRAMEBUFFER,
-					GL_STENCIL_ATTACHMENT,
-					GL_TEXTURE_2D_MULTISAMPLE,
-					texID,
-					0
-				);
-			}
-			else
-			{
-				Texture::framebufferTexture2D(
-					GL_FRAMEBUFFER,
-					GL_STENCIL_ATTACHMENT,
-					GL_TEXTURE_2D,
-					texID,
-					0
-				);
-			}
-			break;
-		}
-
-		case FrameBufferAttachmentType::DepthStencil:
-		{
-			attachmentTexture = std::make_unique<Texture>(texID, mWidth, mHeight, Texture::Type::TEXTURE_2D);
-
-			if (mSamples > 1)
-			{
-				Texture::framebufferTexture2D(
-					GL_FRAMEBUFFER,
-					GL_DEPTH_STENCIL_ATTACHMENT,
-					GL_TEXTURE_2D_MULTISAMPLE,
-					texID,
-					0
-				);
-			}
-			else
-			{
-				Texture::framebufferTexture2D(
-					GL_FRAMEBUFFER,
-					GL_DEPTH_STENCIL_ATTACHMENT,
-					GL_TEXTURE_2D,
-					texID,
-					0
-				);
-			}
-
-			mDepthAttachment = std::move(attachmentTexture);
-			break;
-		}
-
-		default:
-			LOG_WARN(logging::gGraphicsLogger, "Unhandled attachment type: {0}",
-					 static_cast<int>(spec.Type));
-		}
+		else if (spec.Type != FrameBufferAttachmentType::Stencil)
+			mDepthAttachment = std::make_unique<Texture>(std::move(attachment));
 	}
 
-	// Configure draw/read buffers based on attachments
 	if (!drawBuffers.empty())
-	{
-		this->drawBuffers(static_cast<GLsizei>(drawBuffers.size()), drawBuffers.data());
-	}
+		glad_glDrawBuffers(static_cast<GLsizei>(drawBuffers.size()), drawBuffers.data());
 	else if (mDepthAttachment)
 	{
-		// Depth-only framebuffer
-		drawBuffer(GL_NONE);
-		readBuffer(GL_NONE);
+		glad_glDrawBuffer(GL_NONE);
+		glad_glReadBuffer(GL_NONE);
 	}
-	else
-	{
-		LOG_WARN(logging::gGraphicsLogger, "Creating framebuffer with no attachments");
-	}
+	errors.requireSuccess("Framebuffer draw/read selection");
 
-	// Validate completeness
-	GLenum status = checkFramebufferStatus(GL_FRAMEBUFFER);
-
-	ASSERT_LOG(logging::gGraphicsLogger, status == GL_FRAMEBUFFER_COMPLETE, "Framebuffer is incomplete: status code 0x{:x}", status);
-
-	bindFramebuffer(GL_FRAMEBUFFER, 0);
+	const auto status = glad_glCheckFramebufferStatus(GL_FRAMEBUFFER);
+	glad_glBindFramebuffer(GL_FRAMEBUFFER, 0);
+	errors.requireSuccess("Framebuffer status and release");
+	if (status != GL_FRAMEBUFFER_COMPLETE)
+		throw std::runtime_error(fmt::format("Incomplete framebuffer (status 0x{:x})", status));
 }
 
 bool FrameBuffer::isComplete() const

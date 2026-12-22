@@ -49,6 +49,7 @@ public:
 	 * @return Count of indices
 	 */
 	size_t getCount() const;
+	GLuint getID() const { return mEBO; }
 
 private:
 	GLuint mEBO;          ///< OpenGL element buffer ID

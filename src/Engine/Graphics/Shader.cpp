@@ -78,7 +78,9 @@ namespace
 				return false;
 			}
 
-			GL_CHECK(id = glCreateShader(type));
+			const gl::ResourceErrorScope errors;
+			id = glad_glCreateShader(type);
+			errors.requireSuccess("Shader allocation");
 			if (!id)
 			{
 				reportBuildFailure("Could not create {} shader '{}'", name, path.string());
@@ -87,11 +89,12 @@ namespace
 
 			const char* text = source.data();
 			const auto length = static_cast<GLint>(source.size());
-			GL_CHECK(glShaderSource(id, 1, &text, &length));
-			GL_CHECK(glCompileShader(id));
+			glad_glShaderSource(id, 1, &text, &length);
+			glad_glCompileShader(id);
 
 			GLint compiled = GL_FALSE;
-			GL_CHECK(glGetShaderiv(id, GL_COMPILE_STATUS, &compiled));
+			glad_glGetShaderiv(id, GL_COMPILE_STATUS, &compiled);
+			errors.requireSuccess("Shader source and compilation");
 			if (compiled != GL_TRUE)
 			{
 				reportBuildFailure("Could not compile {} shader '{}': {}", name, path.string(),
@@ -106,45 +109,58 @@ namespace
 Shader::Shader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath,
 			   const std::filesystem::path& geometryPath)
 {
-	ShaderStage stages[] = {
-		{ vertexPath, GL_VERTEX_SHADER, "vertex" },
-		{ fragmentPath, GL_FRAGMENT_SHADER, "fragment" },
-		{ geometryPath, GL_GEOMETRY_SHADER, "geometry" },
-	};
-	const size_t stageCount = geometryPath.empty() ? 2 : 3;
-	for (size_t i = 0; i < stageCount; ++i)
+	try
 	{
-		if (!stages[i].compile())
+		ShaderStage stages[] = {
+			{ vertexPath, GL_VERTEX_SHADER, "vertex" },
+			{ fragmentPath, GL_FRAGMENT_SHADER, "fragment" },
+			{ geometryPath, GL_GEOMETRY_SHADER, "geometry" },
+		};
+		const size_t stageCount = geometryPath.empty() ? 2 : 3;
+		for (size_t i = 0; i < stageCount; ++i)
+		{
+			if (!stages[i].compile())
+				return;
+		}
+
+		Shader candidate;
+		const gl::ResourceErrorScope errors;
+		candidate.mShaderID = glad_glCreateProgram();
+		errors.requireSuccess("Shader program allocation");
+		if (!candidate.mShaderID)
+		{
+			reportBuildFailure("Could not create shader program for '{}' and '{}'{}",
+							   vertexPath.string(), fragmentPath.string(),
+							   geometryPath.empty() ? "" : " and '" + geometryPath.string() + "'");
 			return;
-	}
+		}
+		for (size_t i = 0; i < stageCount; ++i)
+			glad_glAttachShader(candidate.mShaderID, stages[i].id);
+		errors.requireSuccess("Shader program attachment");
 
-	Shader candidate;
-	GL_CHECK(candidate.mShaderID = glCreateProgram());
-	if (!candidate.mShaderID)
+		glad_glLinkProgram(candidate.mShaderID);
+		GLint linked = GL_FALSE;
+		glad_glGetProgramiv(candidate.mShaderID, GL_LINK_STATUS, &linked);
+		errors.requireSuccess("Shader program link");
+		if (linked != GL_TRUE)
+		{
+			reportBuildFailure("Could not link shader program for '{}' and '{}'{}: {}",
+							   vertexPath.string(), fragmentPath.string(),
+							   geometryPath.empty() ? "" : " and '" + geometryPath.string() + "'",
+							   getInfoLog(candidate.mShaderID, glGetProgramiv, glGetProgramInfoLog));
+			return;
+		}
+
+		for (size_t i = 0; i < stageCount; ++i)
+			glad_glDetachShader(candidate.mShaderID, stages[i].id);
+		errors.requireSuccess("Shader program detachment");
+		mShaderID = std::exchange(candidate.mShaderID, 0);
+	}
+	catch (const std::runtime_error& error)
 	{
-		reportBuildFailure("Could not create shader program for '{}' and '{}'{}",
-						   vertexPath.string(), fragmentPath.string(),
-						   geometryPath.empty() ? "" : " and '" + geometryPath.string() + "'");
-		return;
+		reportBuildFailure("Could not acquire shader program for '{}' and '{}': {}",
+						   vertexPath.string(), fragmentPath.string(), error.what());
 	}
-	for (size_t i = 0; i < stageCount; ++i)
-		GL_CHECK(glAttachShader(candidate.mShaderID, stages[i].id));
-
-	GL_CHECK(glLinkProgram(candidate.mShaderID));
-	GLint linked = GL_FALSE;
-	GL_CHECK(glGetProgramiv(candidate.mShaderID, GL_LINK_STATUS, &linked));
-	if (linked != GL_TRUE)
-	{
-		reportBuildFailure("Could not link shader program for '{}' and '{}'{}: {}",
-						   vertexPath.string(), fragmentPath.string(),
-						   geometryPath.empty() ? "" : " and '" + geometryPath.string() + "'",
-						   getInfoLog(candidate.mShaderID, glGetProgramiv, glGetProgramInfoLog));
-		return;
-	}
-
-	for (size_t i = 0; i < stageCount; ++i)
-		GL_CHECK(glDetachShader(candidate.mShaderID, stages[i].id));
-	mShaderID = std::exchange(candidate.mShaderID, 0);
 }
 
 Shader::~Shader()

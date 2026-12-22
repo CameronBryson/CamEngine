@@ -9,6 +9,7 @@
 #include <Texture.hpp>
 #include "Mesh.hpp"
 #include <string>
+struct ImGuiContext;
 class BaseScene;
 class Shader;
 struct RenderItem
@@ -35,12 +36,17 @@ public:
 	void lateInit();
 	static void beginFrame();
 	void render(float dt);
-	static void shutdown();
 
 private:
 	// Initialization helpers
 	void initImGui();
+	struct ImGuiContextDeleter
+	{
+		void operator()(ImGuiContext* context) const;
+	};
+	// GPU members are destroyed first. The filename stays alive through ImGui shutdown.
 	std::string mImGuiIniFilename;
+	std::unique_ptr<ImGuiContext, ImGuiContextDeleter> mImGuiContext;
 	void initFramebuffers();
 	void calculateSceneBounds();
 

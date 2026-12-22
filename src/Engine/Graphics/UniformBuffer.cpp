@@ -1,24 +1,41 @@
 #include "pch.hpp"
 #include "UniformBuffer.hpp"
+#include <stdexcept>
 #include "platform.hpp"
 #include "OpenGLUtil.hpp"
 #include "Engine/Util/Logging.hpp"
 
 UniformBuffer::UniformBuffer(unsigned int size, unsigned int binding) : mSize(size), mBinding(binding)
 {
-	ASSERT_LOG(logging::gGraphicsLogger, size > 0, "Attempted to create UniformBuffer with size 0.");
+	if (!size)
+		throw std::runtime_error("Cannot allocate an empty uniform buffer");
 
-	// Generate the UBO
-	GL_CHECK(glGenBuffers(1, &mRendererID));
-	ASSERT_LOG(logging::gGraphicsLogger, mRendererID != 0, "Failed to generate UniformBuffer ID.");
-
-	GL_CHECK(glBindBuffer(GL_UNIFORM_BUFFER, mRendererID));
-	GL_CHECK(glBufferData(GL_UNIFORM_BUFFER, size, nullptr, GL_DYNAMIC_DRAW)); // Use GL_DYNAMIC_DRAW if data changes often
-
-	// Bind it to a specific binding point
-	GL_CHECK(glBindBufferBase(GL_UNIFORM_BUFFER, binding, mRendererID));
-
-	GL_CHECK(glBindBuffer(GL_UNIFORM_BUFFER, 0));
+	const gl::ResourceErrorScope errors;
+	glad_glGenBuffers(1, &mRendererID);
+	try
+	{
+		errors.requireSuccess("Uniform buffer allocation");
+		if (!mRendererID)
+			throw std::runtime_error("Could not allocate a uniform buffer name");
+		glad_glBindBuffer(GL_UNIFORM_BUFFER, mRendererID);
+		errors.requireSuccess("Uniform buffer binding");
+		glad_glBufferData(GL_UNIFORM_BUFFER, size, nullptr, GL_DYNAMIC_DRAW);
+		errors.requireSuccess("Uniform buffer storage");
+		glad_glBindBufferBase(GL_UNIFORM_BUFFER, binding, mRendererID);
+		glad_glBindBuffer(GL_UNIFORM_BUFFER, 0);
+		errors.requireSuccess("Uniform buffer indexed binding");
+	}
+	catch (const std::runtime_error& error)
+	{
+		if (mRendererID)
+			glad_glDeleteBuffers(1, &mRendererID);
+		throw std::runtime_error(fmt::format("UBO binding {} ({} bytes): {}", binding, size, error.what()));
+	}
+	catch (...)
+	{
+		glad_glDeleteBuffers(1, &mRendererID);
+		throw;
+	}
 	LOG_TRACE(logging::gGraphicsLogger, "UniformBuffer created (ID: {}, Size: {}, Binding: {}).", mRendererID, mSize, mBinding);
 }
 

@@ -27,7 +27,9 @@ void verifyInput(GLFWwindow* window)
 		~Cleanup()
 		{
 			GameManager::mGraphicsManager.reset();
-			SRender::shutdown();
+			ImGui_ImplOpenGL3_Shutdown();
+			ImGui_ImplGlfw_Shutdown();
+			ImGui::DestroyContext();
 			GameManager::setGLFWWindow(nullptr);
 		}
 	} cleanup;

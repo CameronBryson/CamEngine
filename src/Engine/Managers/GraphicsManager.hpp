@@ -30,8 +30,7 @@ public:
 	GraphicsManager() = default;
 	~GraphicsManager();
 
-	bool loadResources();
-	void unloadResources();
+	void loadResources();
 
 	// Shader management
 	bool loadStartupShaders(const std::filesystem::path& directory);
@@ -47,14 +46,14 @@ public:
 
 	// Model and Scene management
 	std::shared_ptr<Model> getModel(const std::string& name);
-	std::shared_ptr<Model> loadModel(std::string_view path, std::string name);
+	std::shared_ptr<Model> loadModel(std::string_view path, std::string name, std::string* failureReason = nullptr);
 
 
 
 	std::shared_ptr<EnvironmentMap> loadEnvironmentMap(std::string name, std::string_view hdrPath, const std::shared_ptr<Shader>
 	                                                   & equirectangularToCubemapShader, const std::shared_ptr<Shader>&
 	                                                   irradianceShader, const std::shared_ptr<Shader>& prefilterShader,
-	                                                   const std::shared_ptr<Shader>& brdfShader);
+	                                                   const std::shared_ptr<Shader>& brdfShader, std::string* failureReason = nullptr);
 	std::shared_ptr<EnvironmentMap> getEnvironmentMap(const std::string& name);
 
 
@@ -62,6 +61,9 @@ public:
 	void clear();
 
 private:
+	using EmbeddedTextures = std::unordered_map<unsigned int, std::shared_ptr<Texture>>;
+	static std::shared_ptr<Texture> loadEmbeddedTexture(std::string_view path, const aiScene* scene,
+													   EmbeddedTextures* cache);
 	bool loadShader(const StartupShader& shader, const std::filesystem::path& directory);
 
 	// Resource maps
@@ -72,9 +74,9 @@ private:
 	std::unordered_map<std::string, std::shared_ptr<EnvironmentMap>> mEnvironmentMap;
 
 
-	std::shared_ptr<Mesh> processMesh(aiMesh* mesh, const aiScene* scene, const std::string& directory);
-	std::shared_ptr<Material> loadMaterial(aiMaterial* mat, const std::string& directory, const aiScene* scene);
-	std::vector<std::shared_ptr<Texture>> loadMaterialTextures(const aiMaterial* mat, aiTextureType type, const std::string& directory, const aiScene* scene);
-	void processNode(const aiNode* node, const aiScene* scene, const std::string& directory, const glm::mat4& parentTransform, std::vector<MeshInstance>& meshInstances);
+	std::shared_ptr<Mesh> processMesh(aiMesh* mesh, const aiScene* scene, const std::string& directory, EmbeddedTextures& embeddedTextures);
+	std::shared_ptr<Material> loadMaterial(aiMaterial* mat, const std::string& directory, const aiScene* scene, EmbeddedTextures& embeddedTextures);
+	std::vector<std::shared_ptr<Texture>> loadMaterialTextures(const aiMaterial* mat, aiTextureType type, const std::string& directory, const aiScene* scene, EmbeddedTextures& embeddedTextures);
+	void processNode(const aiNode* node, const aiScene* scene, const std::string& directory, const glm::mat4& parentTransform, std::vector<MeshInstance>& meshInstances, EmbeddedTextures& embeddedTextures);
 	static glm::mat4 aiMatrixToGlm(const aiMatrix4x4& aiMat);
 };

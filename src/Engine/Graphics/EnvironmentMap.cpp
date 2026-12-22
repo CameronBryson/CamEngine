@@ -1,5 +1,6 @@
 #include "pch.hpp"
 #include "EnvironmentMap.hpp"
+#include "BakeProgram.hpp"
 
 #include "Texture.hpp"
 #include "Shader.hpp"
@@ -10,9 +11,8 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <iostream>
+#include <stdexcept>
 #include <cmath>
-#include <stb_image.h>
 #include <memory>
 
 namespace
@@ -22,6 +22,31 @@ namespace
 	constexpr unsigned int PREFILTER_MAP_SIZE = 128;
 	constexpr unsigned int PREFILTER_MAX_MIP_LEVELS = 5;
 	constexpr unsigned int BRDF_LUT_SIZE = 512;
+	class BakeState
+	{
+	public:
+		BakeState()
+		{
+			glGetIntegerv(GL_VIEWPORT, mViewport);
+			glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &mDrawFramebuffer);
+			glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &mReadFramebuffer);
+			glGetIntegerv(GL_CURRENT_PROGRAM, &mProgram);
+		}
+
+		~BakeState()
+		{
+			glUseProgram(mProgram);
+			glBindFramebuffer(GL_DRAW_FRAMEBUFFER, mDrawFramebuffer);
+			glBindFramebuffer(GL_READ_FRAMEBUFFER, mReadFramebuffer);
+			glViewport(mViewport[0], mViewport[1], mViewport[2], mViewport[3]);
+		}
+
+	private:
+		GLint mViewport[4]{};
+		GLint mDrawFramebuffer = 0;
+		GLint mReadFramebuffer = 0;
+		GLint mProgram = 0;
+	};
 } // anonymous namespace
 
 // Static view matrices for cubemap faces (constant for all cubemap operations)
@@ -50,55 +75,38 @@ EnvironmentMap::EnvironmentMap(std::string_view hdrPath,
 							   const std::shared_ptr<Shader>& brdfShader)
 {
 	LOG_INFO(logging::gGraphicsLogger, "Creating EnvironmentMap from HDR: {}", hdrPath);
-	// --- Error Checking for Shaders --- Use ASSERT_LOG ---
-	ASSERT_LOG(logging::gGraphicsLogger, equirectangularToCubemapShader != nullptr, "EnvironmentMap requires a valid EquirectangularToCubemap shader.");
-	ASSERT_LOG(logging::gGraphicsLogger, irradianceShader != nullptr, "EnvironmentMap requires a valid Irradiance shader.");
-	ASSERT_LOG(logging::gGraphicsLogger, prefilterShader != nullptr, "EnvironmentMap requires a valid Prefilter shader.");
-	ASSERT_LOG(logging::gGraphicsLogger, brdfShader != nullptr, "EnvironmentMap requires a valid BRDF shader.");
+	const auto requireShader = [](const std::shared_ptr<Shader>& shader, const char* stage) {
+		if (!shader || !shader->getID())
+			throw std::runtime_error(fmt::format("{} requires a linked shader", stage));
+	};
+	requireShader(equirectangularToCubemapShader, "Panorama conversion");
+	requireShader(irradianceShader, "Irradiance bake");
+	requireShader(prefilterShader, "Prefilter bake");
+	requireShader(brdfShader, "BRDF bake");
 
-	// Save current viewport to restore it later
-	GLint oldViewport[4];
-	GL_CHECK(glGetIntegerv(GL_VIEWPORT, oldViewport));
-
-	// Create cubemap from HDR environment map
+	const BakeState restoreState;
 	mSkyboxCubemap = std::make_unique<Texture>(hdrPath, equirectangularToCubemapShader);
-
-	// Generate all PBR related maps
 	generateIrradianceMap(irradianceShader);
 	generatePrefilterMap(prefilterShader);
 	generateBRDFLUT(brdfShader);
-
-	// Restore original viewport
-	GL_CHECK(glViewport(oldViewport[0], oldViewport[1], oldViewport[2], oldViewport[3]));
 }
 
-EnvironmentMap::~EnvironmentMap()
+EnvironmentMap::~EnvironmentMap() = default;
+
+bool EnvironmentMap::isLoaded() const
 {
-	// Resources are automatically cleaned up by shared_ptr
+	return mSkyboxCubemap && mSkyboxCubemap->isLoaded() &&
+		mIrradianceCubemap && mIrradianceCubemap->isLoaded() &&
+		mPrefilterCubemap && mPrefilterCubemap->isLoaded() &&
+		mBRDFLUT && mBRDFLUT->isLoaded();
 }
 
 void EnvironmentMap::generateIrradianceMap(const std::shared_ptr<Shader>& irradianceShader)
 {
 	LOG_DEBUG(logging::gGraphicsLogger, "Generating Irradiance Map ({}x{})...", IRRADIANCE_MAP_SIZE, IRRADIANCE_MAP_SIZE);
 
-	if (!irradianceShader)
-	{
-		LOG_ERROR(logging::gGraphicsLogger, "Cannot generate Irradiance Map: Irradiance shader is missing.");
-		return;
-	}
-	if (!mSkyboxCubemap)
-	{
-		LOG_ERROR(logging::gGraphicsLogger, "Cannot generate Irradiance Map: Skybox cubemap is missing.");
-		return;
-	}
-
-	// Create empty cubemap and texture object
-	GLuint irradianceCubemapID = Texture::createEmptyCubemap(IRRADIANCE_MAP_SIZE, Texture::Format::RGB16F);
-	mIrradianceCubemap = std::make_unique<Texture>(irradianceCubemapID, IRRADIANCE_MAP_SIZE, IRRADIANCE_MAP_SIZE, Texture::Type::CUBEMAP);
-
-	// Set texture parameters
-	mIrradianceCubemap->setWrapMode(Texture::WrapMode::ClampToEdge, Texture::WrapMode::ClampToEdge, Texture::WrapMode::ClampToEdge);
-	mIrradianceCubemap->setFilterMode(Texture::FilterMode::Linear, Texture::FilterMode::Linear);
+	mIrradianceCubemap = std::make_unique<Texture>(Texture::createEmptyCubemap(IRRADIANCE_MAP_SIZE, Texture::Format::RGB16F));
+	const auto irradianceCubemapID = mIrradianceCubemap->getTextureID();
 
 	// Create framebuffer for irradiance map rendering
 	auto fbo = std::make_unique<FrameBuffer>(
@@ -111,27 +119,20 @@ void EnvironmentMap::generateIrradianceMap(const std::shared_ptr<Shader>& irradi
 		"IrradianceFBO"
 	);
 
-	// Setup for irradiance convolution
-	fbo->bind();
-	irradianceShader->use();
-	irradianceShader->setMat4("projection", captureProjection);
-	irradianceShader->setInt("environmentMap", IBLSlots::IRRADIANCE);
-	mSkyboxCubemap->bind(IBLSlots::IRRADIANCE);
-	GL_CHECK(glViewport(0, 0, IRRADIANCE_MAP_SIZE, IRRADIANCE_MAP_SIZE));
+	BakeProgram program(irradianceShader->getID(), "Irradiance bake setup");
+	program.setupCube(captureProjection, "environmentMap", IBLSlots::IRRADIANCE, mSkyboxCubemap->getTextureID());
 
 	// Render to all six cubemap faces
 	for (unsigned int i = 0; i < 6; ++i)
 	{
-		irradianceShader->setMat4("view", captureViews[i]);
+		program.setView(captureViews[i]);
 		fbo->attachExternalTexture(
 			GL_COLOR_ATTACHMENT0,
 			GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
 			irradianceCubemapID,
 			0
 		);
-		fbo->setDrawBuffers({ GL_COLOR_ATTACHMENT0 });
-		fbo->clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		gl::drawCube();
+		gl::drawCube("Irradiance bake draw");
 	}
 
 	fbo->unbind();
@@ -141,25 +142,14 @@ void EnvironmentMap::generatePrefilterMap(const std::shared_ptr<Shader>& prefilt
 {
 	LOG_DEBUG(logging::gGraphicsLogger, "Generating Prefilter Map ({}x{}, {} mips)...", PREFILTER_MAP_SIZE, PREFILTER_MAP_SIZE, PREFILTER_MAX_MIP_LEVELS);
 
-	if (!prefilterShader)
+	mPrefilterCubemap = std::make_unique<Texture>(Texture::createEmptyCubemap(PREFILTER_MAP_SIZE, Texture::Format::RGB16F));
+	const auto prefilterCubemapID = mPrefilterCubemap->getTextureID();
 	{
-		LOG_ERROR(logging::gGraphicsLogger, "Cannot generate Prefilter Map: Prefilter shader is missing.");
-		return;
+		const gl::ResourceErrorScope errors;
+		glad_glTextureParameteri(prefilterCubemapID, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+		glad_glGenerateTextureMipmap(prefilterCubemapID);
+		errors.requireSuccess("Prefilter mip allocation");
 	}
-	if (!mSkyboxCubemap)
-	{
-		LOG_ERROR(logging::gGraphicsLogger, "Cannot generate Prefilter Map: Skybox cubemap is missing.");
-		return;
-	}
-
-	// Create empty cubemap with mipmaps
-	GLuint prefilterCubemapID = Texture::createEmptyCubemap(PREFILTER_MAP_SIZE, Texture::Format::RGB16F);
-	mPrefilterCubemap = std::make_unique<Texture>(prefilterCubemapID, PREFILTER_MAP_SIZE, PREFILTER_MAP_SIZE, Texture::Type::CUBEMAP);
-
-	// Set parameters and generate mipmaps
-	mPrefilterCubemap->setWrapMode(Texture::WrapMode::ClampToEdge, Texture::WrapMode::ClampToEdge, Texture::WrapMode::ClampToEdge);
-	mPrefilterCubemap->setFilterMode(Texture::FilterMode::LinearMipmapLinear, Texture::FilterMode::Linear);
-	mPrefilterCubemap->generateMipmaps();
 
 	// Create framebuffer for prefilter map rendering
 	auto fbo = std::make_unique<FrameBuffer>(
@@ -172,11 +162,8 @@ void EnvironmentMap::generatePrefilterMap(const std::shared_ptr<Shader>& prefilt
 		"PrefilterFBO"
 	);
 
-	// Setup shader uniforms
-	prefilterShader->use();
-	prefilterShader->setMat4("projection", captureProjection);
-	prefilterShader->setInt("environmentMap", IBLSlots::PREFILTER);
-	mSkyboxCubemap->bind(IBLSlots::PREFILTER);
+	BakeProgram program(prefilterShader->getID(), "Prefilter bake setup");
+	program.setupCube(captureProjection, "environmentMap", IBLSlots::PREFILTER, mSkyboxCubemap->getTextureID());
 
 	// Process each mip level
 	for (unsigned int mip = 0; mip < PREFILTER_MAX_MIP_LEVELS; ++mip)
@@ -186,27 +173,22 @@ void EnvironmentMap::generatePrefilterMap(const std::shared_ptr<Shader>& prefilt
 		unsigned int mipWidth = std::max(1u, static_cast<unsigned int>(PREFILTER_MAP_SIZE * std::pow(0.5, mip)));
 		unsigned int mipHeight = std::max(1u, static_cast<unsigned int>(PREFILTER_MAP_SIZE * std::pow(0.5, mip)));
 		fbo->resize(mipWidth, mipHeight); // Framebuffer handles its own resizing
-		GL_CHECK(glViewport(0, 0, mipWidth, mipHeight));
 
 		// Calculate roughness for this mip level
 		float roughness = static_cast<float>(mip) / static_cast<float>(PREFILTER_MAX_MIP_LEVELS - 1);
-		prefilterShader->setFloat("roughness", roughness);
-
-		fbo->bind();
+		program.setRoughness(roughness);
 
 		// Render to all six faces for this mip level
 		for (unsigned int i = 0; i < 6; ++i)
 		{
-			prefilterShader->setMat4("view", captureViews[i]);
+			program.setView(captureViews[i]);
 			fbo->attachExternalTexture(
 				GL_COLOR_ATTACHMENT0,
 				GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
 				prefilterCubemapID,
 				mip
 			);
-			fbo->setDrawBuffers({ GL_COLOR_ATTACHMENT0 });
-			fbo->clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-			gl::drawCube();
+			gl::drawCube("Prefilter bake draw");
 		}
 
 		fbo->unbind();
@@ -216,19 +198,14 @@ void EnvironmentMap::generatePrefilterMap(const std::shared_ptr<Shader>& prefilt
 void EnvironmentMap::generateBRDFLUT(const std::shared_ptr<Shader>& brdfShader)
 {
 	LOG_DEBUG(logging::gGraphicsLogger, "Generating BRDF LUT ({}x{})...", BRDF_LUT_SIZE, BRDF_LUT_SIZE);
-	if (!brdfShader)
+	mBRDFLUT = std::make_unique<Texture>(BRDF_LUT_SIZE, BRDF_LUT_SIZE, Texture::Format::RG);
+	const auto brdfLUTID = mBRDFLUT->getTextureID();
 	{
-		LOG_ERROR(logging::gGraphicsLogger, "Cannot generate BRDF LUT: BRDF shader is missing.");
-		return;
+		const gl::ResourceErrorScope errors;
+		glad_glTextureParameteri(brdfLUTID, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glad_glTextureParameteri(brdfLUTID, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		errors.requireSuccess("BRDF lookup texture setup");
 	}
-
-	// Create empty 2D texture for the BRDF lookup table
-	GLuint brdfLUTID = Texture::createEmptyTexture2D(BRDF_LUT_SIZE, BRDF_LUT_SIZE, Texture::Format::RG);
-	mBRDFLUT = std::make_unique<Texture>(brdfLUTID, BRDF_LUT_SIZE, BRDF_LUT_SIZE, Texture::Type::TEXTURE_2D);
-
-	// Set appropriate texture parameters
-	mBRDFLUT->setWrapMode(Texture::WrapMode::ClampToEdge, Texture::WrapMode::ClampToEdge);
-	mBRDFLUT->setFilterMode(Texture::FilterMode::Linear, Texture::FilterMode::Linear);
 
 	// Create framebuffer for BRDF LUT generation
 	auto fbo = std::make_unique<FrameBuffer>(
@@ -242,14 +219,9 @@ void EnvironmentMap::generateBRDFLUT(const std::shared_ptr<Shader>& brdfShader)
 	);
 
 	// Render the BRDF integration map
-	fbo->bind();
-	GL_CHECK(glViewport(0, 0, BRDF_LUT_SIZE, BRDF_LUT_SIZE));
 	fbo->attachExternalTexture(GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, brdfLUTID, 0);
-	fbo->setDrawBuffers({ GL_COLOR_ATTACHMENT0 });
-	fbo->clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-	brdfShader->use();
-	gl::drawQuad();
+	const BakeProgram program(brdfShader->getID(), "BRDF bake setup");
+	gl::drawQuad("BRDF bake draw");
 	fbo->unbind();
 }
 

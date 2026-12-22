@@ -2,7 +2,7 @@
 
 [Issue tracker](tracker.md) · [Verification playbook](verification.md) · [Progress and handoff](progress.md) · [Revalidation and decisions](decisions.md)
 
-The order below protects the current hybrid renderer while separating changes that can be tested on their own. R01 passed its independent local acceptance milestone. R02, R03 and R04 passed independent acceptance review. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check. [Current checkpoint](progress.md#current-checkpoint)
+The order below protects the current hybrid renderer while separating changes that can be tested on their own. R01 passed its independent local acceptance milestone. R02, R03, R04 and R05 passed independent acceptance review. The tracker is authoritative for issue status. Each batch card identifies its implementation boundary, entry points and exit check. [Current checkpoint](progress.md#current-checkpoint)
 
 ## How to schedule
 
@@ -19,7 +19,7 @@ The order below protects the current hybrid renderer while separating changes th
 - [R02](batches/foundations.md#r02) · Logging startup and configuration · 2 issues. Requires [R01](batches/foundations.md#r01). [Independent acceptance review](progress.md#r02-acceptance-2026-12-08)
 - [R03](batches/foundations.md#r03) · Build, launch and writable state · 3 issues. Requires [R02](batches/foundations.md#r02). **Accepted.** [Independent acceptance review](progress.md#r03-final-acceptance-2026-12-08)
 - [R04](batches/foundations.md#r04) · Validated shader reload and input ownership · 3 issues. Requires [R03](batches/foundations.md#r03). **Accepted.** [Independent acceptance review](progress.md#r04-final-acceptance-2026-12-09)
-- [R05](batches/foundations.md#r05) · Resource admission and startup unwind · 4 issues. Requires [R04](batches/foundations.md#r04).
+- [R05](batches/foundations.md#r05) · Resource admission and startup unwind · 4 issues. Requires [R04](batches/foundations.md#r04). **Accepted.** Approved 5-format image contract (`JPEG`, `PNG`, `BMP`, `TGA`, `Radiance HDR`; `PSD`, `PIC`, `GIF`, `PNM` compiled out), scoped decoder hardening and startup unwind independently verified in Debug and Release V01–V06. [Independent acceptance review](progress.md#r05-acceptance-2026-12-21) · [Format contract](decisions.md#r05-third-escalation-proposal) · [Revised plan](decisions.md#r05-revised-acceptance-plan)
 - [R06](batches/foundations.md#r06) · OpenGL diagnostics, VAOs and buffer safety · 3 issues. Requires [R02](batches/foundations.md#r02).
 
 ### Frame state and HDR correctness

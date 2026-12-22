@@ -148,9 +148,9 @@ namespace
 int main(int argc, char** argv)
 {
 	const std::string_view suite = argc == 3 ? argv[1] : "";
-	if (suite != "cpu" && suite != "graphics" && suite != "logging")
+	if (suite != "cpu" && suite != "graphics" && suite != "logging" && suite != "startup" && suite != "admission")
 	{
-		std::cerr << "Usage: CamEngineVerification <cpu|graphics> <repository-root> or logging <scenario>\n";
+		std::cerr << "Usage: CamEngineVerification <cpu|graphics|admission|startup> <repository-root> or logging <scenario>\n";
 		return EXIT_FAILURE;
 	}
 
@@ -166,13 +166,21 @@ int main(int argc, char** argv)
 			require(logging::init(std::filesystem::current_path() / "logs",
 								  cpu ? logging::LogLevel::Warn : logging::LogLevel::Info), "Could not initialize fixture loggers");
 			if (cpu)
+			{
+				verifyImageInputs(root);
 				verifyCpu(model);
+			}
 			else
 			{
 				const auto shaders = std::filesystem::absolute(root / "src/Shaders");
 				require(_wputenv_s(L"CAMENGINE_SHADER_DIR", shaders.c_str()) == 0,
 						"Point the scene reload at the verification shader root");
-				verifyGraphics(shaders, model);
+				if (suite == "startup")
+					verifyStartup();
+				else if (suite == "admission")
+					verifyAdmission(shaders, model);
+				else
+					verifyGraphics(shaders, model);
 			}
 		}
 	}

@@ -11,6 +11,15 @@
 #include <glm/vec3.hpp>
 #include <glm/mat4x4.hpp>
 #include <iostream>
+#include <stdexcept>
+#ifdef CAMENGINE_STARTUP_VERIFICATION
+#include "../../../tests/StartupOverrides.hpp"
+#define glfwInit startup_fixture::initGlfw
+#define glfwCreateWindow startup_fixture::createWindow
+#define glfwDestroyWindow startup_fixture::destroyWindow
+#define glfwTerminate startup_fixture::terminateGlfw
+#define gladLoadGLLoader startup_fixture::loadGl
+#endif
 namespace gl {
     namespace detail {
         bool g_GLDebugOutput = true;
@@ -19,52 +28,175 @@ namespace gl {
         std::unordered_map<std::string, timer::TimerQuery> g_TimerQueries;
     }
 
+    namespace
+    {
+        GLuint quadVAO = 0;
+        GLuint quadVBO = 0;
+        GLuint cubeVAO = 0;
+        GLuint cubeVBO = 0;
+        GLFWerrorfun previousErrorCallback = nullptr;
+        thread_local unsigned int resourceErrorScopes = 0;
+
+        std::runtime_error glfwFailure(const char* operation)
+        {
+            const char* description = nullptr;
+            glfwGetError(&description);
+            return std::runtime_error(fmt::format("{}: {}", operation, description ? description : "no GLFW diagnostic"));
+        }
+
+        void createPrimitive(GLuint& vao, GLuint& vbo, const float* vertices, GLsizeiptr size, GLint positionSize)
+        {
+            const ResourceErrorScope errors;
+            const GLuint buffer = uploadStaticBuffer(GL_ARRAY_BUFFER, GL_ARRAY_BUFFER_BINDING, size, vertices,
+                                                     "Primitive vertex upload");
+            GLuint array = 0;
+            GLint previousArray = 0, previousBuffer = 0;
+            glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &previousArray);
+            glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previousBuffer);
+            glad_glGenVertexArrays(1, &array);
+            try
+            {
+                errors.requireSuccess("Primitive vertex array allocation");
+                if (!array)
+                    throw std::runtime_error("Could not allocate a primitive vertex array");
+                glad_glBindVertexArray(array);
+                errors.requireSuccess("Primitive vertex array binding");
+                glad_glBindBuffer(GL_ARRAY_BUFFER, buffer);
+                const GLsizei stride = (positionSize + 2) * sizeof(float);
+                glad_glEnableVertexAttribArray(0);
+                glad_glVertexAttribPointer(0, positionSize, GL_FLOAT, GL_FALSE, stride, nullptr);
+                glad_glEnableVertexAttribArray(1);
+                glad_glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, stride,
+                                          reinterpret_cast<const void*>(positionSize * sizeof(float)));
+                glad_glBindVertexArray(previousArray);
+                glad_glBindBuffer(GL_ARRAY_BUFFER, previousBuffer);
+                errors.requireSuccess("Primitive vertex array setup");
+            }
+            catch (...)
+            {
+                glad_glDeleteVertexArrays(1, &array);
+                glad_glDeleteBuffers(1, &buffer);
+                throw;
+            }
+            vao = array;
+            vbo = buffer;
+        }
+
+        void submitBakeDraw(GLuint vao, GLsizei count, GLuint previousArray, const char* stage)
+        {
+            const ResourceErrorScope errors;
+            glad_glDrawBuffer(GL_COLOR_ATTACHMENT0);
+            glad_glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            glad_glBindVertexArray(vao);
+            // Check setup before the draw, then restore the binding before throwing on a rejected draw.
+            try
+            {
+                errors.requireSuccess(stage);
+            }
+            catch (...)
+            {
+                glad_glBindVertexArray(previousArray);
+                throw;
+            }
+            glad_glDrawArrays(GL_TRIANGLES, 0, count);
+            glad_glBindVertexArray(previousArray);
+            errors.requireSuccess(stage);
+        }
+    }
+
+    ResourceErrorScope::ResourceErrorScope() { ++resourceErrorScopes; }
+    ResourceErrorScope::~ResourceErrorScope() { --resourceErrorScopes; }
+
+    void ResourceErrorScope::requireSuccess(const char* operation) const
+    {
+        if (const auto error = glad_glGetError(); error != GL_NO_ERROR)
+        {
+            while (glad_glGetError() != GL_NO_ERROR) {}
+            throw std::runtime_error(fmt::format("{} failed (OpenGL error 0x{:x})", operation, error));
+        }
+    }
+
+    GLuint uploadStaticBuffer(GLenum target, GLenum binding, GLsizeiptr size, const void* data, const char* operation)
+    {
+        const ResourceErrorScope errors;
+        GLuint buffer = 0;
+        GLint previous = 0;
+        glGetIntegerv(binding, &previous);
+        glad_glGenBuffers(1, &buffer);
+        try
+        {
+            errors.requireSuccess(operation);
+            if (!buffer)
+                throw std::runtime_error(fmt::format("{} could not allocate a buffer name", operation));
+            glad_glBindBuffer(target, buffer);
+            errors.requireSuccess(operation);
+            glad_glBufferData(target, size, data, GL_STATIC_DRAW);
+            glad_glBindBuffer(target, previous);
+            errors.requireSuccess(operation);
+            return buffer;
+        }
+        catch (...)
+        {
+            if (buffer)
+                glad_glDeleteBuffers(1, &buffer);
+            throw;
+        }
+    }
+
     void init()
     {
+        if (GameManager::getGLFWWindow())
+            throw std::runtime_error("OpenGL is already initialized");
+
         LOG_INFO(logging::gGraphicsLogger, "Initializing OpenGL...");
-        
-        glfwSetErrorCallback([](int error, const char* description) {
+        if (!glfwInit())
+            throw glfwFailure("Failed to initialize GLFW");
+
+        GLFWwindow* window = nullptr;
+        try
+        {
+#ifdef _DEBUG
+            glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GL_TRUE);
+#endif
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+            glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
+            glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+            glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+            window = glfwCreateWindow(settings::window_width, settings::window_height, "Game Window", nullptr, nullptr);
+            if (!window)
+                throw glfwFailure("Failed to create GLFW window");
+
+            glfwMakeContextCurrent(window);
+            if (glfwGetCurrentContext() != window)
+                throw glfwFailure("Failed to make the GLFW context current");
+            if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress)) || !GLAD_GL_VERSION_4_6)
+                throw std::runtime_error("Failed to load OpenGL 4.6 with GLAD");
+
+            const ResourceErrorScope errors;
+            glad_glClearColor(0, 0, 0, 0);
+            glad_glEnable(GL_DEPTH_TEST);
+            glad_glEnable(GL_CULL_FACE);
+            glad_glCullFace(GL_BACK);
+            glad_glFrontFace(GL_CCW);
+            glad_glEnable(GL_BLEND);
+            glad_glBlendEquation(GL_FUNC_ADD);
+            errors.requireSuccess("Initial OpenGL render state");
+        }
+        catch (...)
+        {
+            if (window)
+                glfwDestroyWindow(window);
+            glfwTerminate();
+            throw;
+        }
+
+        GameManager::setGLFWWindow(window);
+        previousErrorCallback = glfwSetErrorCallback([](int error, const char* description) {
             LOG_ERROR(logging::gGraphicsLogger, "GLFW Error {}: {}", error, description);
         });
-
-        if (!glfwInit())
-        {
-            LOG_CRITICAL(logging::gGraphicsLogger, "Failed to initialize GLFW");
-            exit(EXIT_FAILURE);
-        }
-
-#ifdef _DEBUG
-        glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GL_TRUE);
-#endif
-
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
-        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-
-        GLFWwindow* game_window = glfwCreateWindow(
-            settings::window_width,
-            settings::window_height,
-            "Game Window",
-            nullptr,
-            nullptr
-        );
-        if (!game_window)
-        {
-            LOG_CRITICAL(logging::gGraphicsLogger, "Failed to create GLFW window");
-            glfwTerminate();
-            exit(EXIT_FAILURE);
-        }
-
-        glfwMakeContextCurrent(game_window);
-        glfwSetFramebufferSizeCallback(game_window, framebufferSizeCallback);
+        glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
         glfwSwapInterval(0); // Disable vsync
-
-        if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
-        {
-            LOG_CRITICAL(logging::gGraphicsLogger, "Failed to initialize GLAD");
-            exit(EXIT_FAILURE);
-        }
 
 #ifdef _DEBUG
         if (GLAD_GL_VERSION_4_3)
@@ -83,24 +215,28 @@ namespace gl {
         }
 #endif
 
-        GL_CHECK(glClearColor(0, 0, 0, 0));
-        GL_CHECK(glEnable(GL_DEPTH_TEST));
-        GL_CHECK(glEnable(GL_CULL_FACE));
-        GL_CHECK(glCullFace(GL_BACK));
-        GL_CHECK(glFrontFace(GL_CCW));
-        GL_CHECK(glEnable(GL_BLEND));
-        GL_CHECK(glBlendEquation(GL_FUNC_ADD));
-
-        GameManager::setGLFWWindow(game_window);
         LOG_INFO(logging::gGraphicsLogger, "OpenGL initialized successfully");
     }
 
     void shutdown()
     {
+        auto* window = GameManager::getGLFWWindow();
+        if (!window)
+            return;
+
         LOG_INFO(logging::gGraphicsLogger, "Shutting down OpenGL...");
+        glfwMakeContextCurrent(window);
         timer::reset();
-        glfwDestroyWindow(GameManager::mGameWindow);
+        glDeleteVertexArrays(1, &quadVAO);
+        glDeleteBuffers(1, &quadVBO);
+        glDeleteVertexArrays(1, &cubeVAO);
+        glDeleteBuffers(1, &cubeVBO);
+        quadVAO = quadVBO = cubeVAO = cubeVBO = 0;
+        GameManager::setGLFWWindow(nullptr);
+        glfwDestroyWindow(window);
         glfwTerminate();
+        glfwSetErrorCallback(previousErrorCallback);
+        previousErrorCallback = nullptr;
         LOG_INFO(logging::gGraphicsLogger, "OpenGL shutdown complete");
     }
 
@@ -284,11 +420,9 @@ namespace gl {
 #endif
     }
 
-    void drawQuad()
+    void drawQuad(const char* bakeStage)
     {
         GL_SCOPED_MARKER("DrawQuad");
-        static GLuint quadVAO = 0;
-        static GLuint quadVBO = 0;
         if (quadVAO == 0)
         {
             float quadVertices[] = {
@@ -301,31 +435,18 @@ namespace gl {
                 1.0f, -1.0f,  1.0f, 0.0f,
                 1.0f,  1.0f,  1.0f, 1.0f
             };
-            GL_CHECK(glGenVertexArrays(1, &quadVAO));
-            GL_CHECK(glGenBuffers(1, &quadVBO));
-            GL_CHECK(glBindVertexArray(quadVAO));
-            GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, quadVBO));
-            GL_CHECK(glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices),
-                                  quadVertices, GL_STATIC_DRAW));
-
-            GL_CHECK(glEnableVertexAttribArray(0));
-            GL_CHECK(glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE,
-                                           4 * sizeof(float), (void*)0));
-
-            GL_CHECK(glEnableVertexAttribArray(1));
-            GL_CHECK(glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE,
-                                           4 * sizeof(float), (void*)(2 * sizeof(float))));
+            createPrimitive(quadVAO, quadVBO, quadVertices, sizeof(quadVertices), 2);
         }
+        if (bakeStage)
+            return submitBakeDraw(quadVAO, 6, 0, bakeStage);
         GL_CHECK(glBindVertexArray(quadVAO));
         GL_CHECK(glDrawArrays(GL_TRIANGLES, 0, 6));
         GL_CHECK(glBindVertexArray(0));
     }
 
-void gl::drawCube()
+void gl::drawCube(const char* bakeStage)
 {
     GL_SCOPED_MARKER("DrawCube");
-    static unsigned int cubeVAO = 0;
-    static unsigned int cubeVBO = 0;
 
     // Save GL state
     GLint last_array_buffer, last_vertex_array;
@@ -383,28 +504,11 @@ void gl::drawCube()
             -1.0f, -1.0f,  1.0f,  0.0f, 0.0f,
             1.0f, -1.0f,  1.0f,  1.0f, 0.0f
         };
-        GL_CHECK(glGenVertexArrays(1, &cubeVAO));
-        GL_CHECK(glGenBuffers(1, &cubeVBO));
-
-        GL_CHECK(glBindVertexArray(cubeVAO));
-        GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, cubeVBO));
-        GL_CHECK(glBufferData(GL_ARRAY_BUFFER, sizeof(vertices),
-                              vertices, GL_STATIC_DRAW));
-
-        // Position attribute
-        GL_CHECK(glEnableVertexAttribArray(0));
-        GL_CHECK(glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE,
-                                       5 * sizeof(float), (void*)0));
-
-        // Texture coord attribute
-        GL_CHECK(glEnableVertexAttribArray(1));
-        GL_CHECK(glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE,
-                                       5 * sizeof(float), (void*)(3 * sizeof(float))));
-
-        // Unbind VAO first, then VBO
-        GL_CHECK(glBindVertexArray(0));
-        GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, 0));
+        createPrimitive(cubeVAO, cubeVBO, vertices, sizeof(vertices), 3);
     }
+
+    if (bakeStage)
+        return submitBakeDraw(cubeVAO, 36, last_vertex_array, bakeStage);
 
     // Draw
     GL_CHECK(glBindVertexArray(cubeVAO));
@@ -493,6 +597,9 @@ void gl::clearBackground()
 void APIENTRY gl::detail::debugMessageCallback(GLenum source, GLenum type, GLuint id,
                                                GLenum severity, GLsizei length, const GLchar* message, const void* userParam)
 {
+    if (resourceErrorScopes && type == GL_DEBUG_TYPE_ERROR)
+        return;
+
     // Ignore non-significant error/warning codes
     if (id == 131169 || id == 131185 || id == 131218 || id == 131204) return;
 

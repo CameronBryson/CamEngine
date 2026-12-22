@@ -3,13 +3,9 @@
 #include "OpenGLUtil.hpp"
 
 VertexBuffer::VertexBuffer(const std::vector<Vertex>& vertices)
+	: mVBO(gl::uploadStaticBuffer(GL_ARRAY_BUFFER, GL_ARRAY_BUFFER_BINDING, vertices.size() * sizeof(Vertex),
+								  vertices.data(), "Mesh vertex upload"))
 {
-	GL_CHECK(glGenBuffers(1, &mVBO));
-	GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, mVBO));
-	GL_CHECK(glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STATIC_DRAW));
-	// If 'vertices' was an rvalue, it has been moved from and is now empty.
-	// If 'vertices' was an lvalue, a copy was made, and the original remains untouched.
-	// The local 'vertices' vector will be destroyed here, freeing its memory if it was moved.
 }
 
 VertexBuffer::~VertexBuffer()

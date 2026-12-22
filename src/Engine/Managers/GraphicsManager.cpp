@@ -2,7 +2,9 @@
 #include "GraphicsManager.hpp"
 #include "Engine/Graphics/StartupShaders.hpp"
 #include "Engine/Util/AppPaths.hpp"
+#include <charconv>
 #include <filesystem>
+#include <stdexcept>
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <iostream>
@@ -17,24 +19,27 @@ GraphicsManager::~GraphicsManager()
 	clear();
 }
 
-bool GraphicsManager::loadResources()
+void GraphicsManager::loadResources()
 {
-	if (!loadStartupShaders(appPaths().shaders))
-		return false;
+	const auto& paths = appPaths();
+	if (!loadStartupShaders(paths.shaders))
+		throw std::runtime_error(fmt::format("Required shader programs could not be loaded from '{}'", paths.shaders.string()));
 
-	const auto& assets = appPaths().assets;
-	loadModel((assets / "Helmet/DamagedHelmet.gltf").string(), "Helmet");
-	loadModel((assets / "Sponza/Sponza.gltf").string(), "Sponza");
-	loadModel((assets / "scene.gltf").string(), "Glass");
-	loadEnvironmentMap("default", (assets / "newport_loft.hdr").string(), getShader("equirectangularToCubemap"),
-					   getShader("irradiance"), getShader("prefilter"), getShader("brdf"));
-	return true;
-}
+	const auto requireModel = [&](const char* name, const char* asset) {
+		const auto path = (paths.assets / asset).make_preferred().string();
+		std::string reason;
+		if (!loadModel(path, name, &reason))
+			throw std::runtime_error(fmt::format("Required model '{}' could not be loaded from '{}': {}", name, path, reason));
+	};
+	requireModel("Helmet", "Helmet/DamagedHelmet.gltf");
+	requireModel("Sponza", "Sponza/Sponza.gltf");
+	requireModel("Glass", "scene.gltf");
 
-
-void GraphicsManager::unloadResources()
-{
-	clear();
+	const auto panorama = (paths.assets / "newport_loft.hdr").make_preferred().string();
+	std::string reason;
+	if (!loadEnvironmentMap("default", panorama, getShader("equirectangularToCubemap"),
+							getShader("irradiance"), getShader("prefilter"), getShader("brdf"), &reason))
+		throw std::runtime_error(fmt::format("Required environment 'default' could not be baked from '{}': {}", panorama, reason));
 }
 
 bool GraphicsManager::loadStartupShaders(const std::filesystem::path& directory)
@@ -111,104 +116,108 @@ std::shared_ptr<Shader> GraphicsManager::getShader(const std::string& name)
 }
 
 
-std::shared_ptr<Texture> GraphicsManager::loadTexture(const std::string& path,
-													  aiTextureType type,
-													  const aiScene* scene)
+std::shared_ptr<Texture> GraphicsManager::loadEmbeddedTexture(std::string_view path, const aiScene* scene,
+															 EmbeddedTextures* cache)
 {
-	std::string uniqueKey;
-
-	if ((!path.empty() && path[0] == '*'))
+	unsigned int index = 0;
+	const char* end = path.data() + path.size();
+	const auto [parsedEnd, error] = std::from_chars(path.data() + 1, end, index);
+	if (error != std::errc{} || parsedEnd != end)
 	{
-		// Embedded textures often show up as "*0", "*1", etc.
-		std::string indexStr = path.substr(1);
-		bool isValidIndexFormat = !indexStr.empty() &&
-			std::ranges::all_of(indexStr, ::isdigit);
+		LOG_WARN(logging::gResourceLogger, "Invalid embedded texture identifier '{}'", path);
+		return nullptr;
+	}
+	if (!scene || index >= scene->mNumTextures || !scene->mTextures || !scene->mTextures[index])
+	{
+		LOG_WARN(logging::gResourceLogger, "Embedded texture '{}' does not reference an image in this scene", path);
+		return nullptr;
+	}
+	if (cache)
+	{
+		const auto entry = cache->find(index);
+		if (entry != cache->end())
+			return entry->second;
+	}
 
-		ASSERT_LOG(logging::gResourceLogger, isValidIndexFormat,
-				   "Invalid embedded texture index format: {}", path);
-		// If assert continues, format is valid.
-		unsigned int textureIndex = std::stoi(indexStr);
-
-		// Construct a unique key: e.g., "Embedded_140535221312672_*0"
-		uintptr_t scenePtrVal = reinterpret_cast<uintptr_t>(scene);
-		// Consider using std::format for potentially better performance if available (C++20)
-		uniqueKey = "Embedded_" + std::to_string(scenePtrVal) + "_" + path;
-
-		// Check cache first
-		if (auto it = mTextureMap.find(uniqueKey); it != mTextureMap.end())
-		{
-			return it->second; // Already loaded
-		}
-
-		// Validate scene and index before accessing
-		ASSERT_LOG(logging::gResourceLogger, scene != nullptr, "Scene pointer is null for embedded texture: {}", path);
-		if (!scene || textureIndex >= scene->mNumTextures)
-		{
-			LOG_ERROR(logging::gResourceLogger, "Invalid scene or texture index for embedded texture: {}. Scene Texture Count: {}", path, scene ? scene->mNumTextures : 0);
-			return nullptr; // Return nullptr here, can't proceed without valid scene/index
-		}
-
-		// Load embedded texture from Assimp - Texture constructor should log errors
-		aiTexture* aiTex = scene->mTextures[textureIndex];
-		auto texture = std::make_shared<Texture>(aiTex);
-		// Cache texture even if loading failed internally; renderer handles invalid textures
-		mTextureMap.emplace(uniqueKey, texture);
+	try
+	{
+		auto texture = std::make_shared<Texture>(scene->mTextures[index]);
+		if (cache)
+			cache->emplace(index, texture);
 		return texture;
 	}
-	else // External file path
+	catch (const std::runtime_error& error)
 	{
-		std::filesystem::path fsPath(path);
-		std::string canonicalPathStr;
+		LOG_WARN(logging::gResourceLogger, "Embedded texture '{}' rejected: {}", path, error.what());
+		return nullptr;
+	}
+}
 
-		std::error_code ec;
-		bool fileExists = std::filesystem::exists(fsPath, ec);
+std::shared_ptr<Texture> GraphicsManager::loadTexture(const std::string& path, aiTextureType type, const aiScene* scene)
+{
+	if (path.empty() || path.find('\0') != std::string::npos)
+	{
+		LOG_WARN(logging::gResourceLogger, "Texture path is empty or contains an embedded NUL");
+		return nullptr;
+	}
+	if (path.front() == '*')
+		return loadEmbeddedTexture(path, scene, nullptr);
+
+	std::filesystem::path fsPath(path);
+	std::string canonicalPathStr;
+
+	std::error_code ec;
+	bool fileExists = std::filesystem::exists(fsPath, ec);
+	if (ec)
+	{
+		LOG_WARN(logging::gResourceLogger, "Error checking existence for '{}': {}. Using original path as key.", path, ec.message());
+		canonicalPathStr = path; // Use original path on error
+	}
+	else if (fileExists)
+	{
+		std::filesystem::path canonicalPath = std::filesystem::canonical(fsPath, ec);
 		if (ec)
 		{
-			LOG_WARN(logging::gResourceLogger, "Error checking existence for '{}': {}. Using original path as key.", path, ec.message());
-			canonicalPathStr = path; // Use original path on error
-		}
-		else if (fileExists)
-		{
-			std::filesystem::path canonicalPath = std::filesystem::canonical(fsPath, ec);
-			if (ec)
-			{
-				LOG_WARN(logging::gResourceLogger, "Error getting canonical path for '{}': {}. Using original path as key.", path, ec.message());
-				canonicalPathStr = path; // Fallback to original path
-			}
-			else
-			{
-				canonicalPathStr = canonicalPath.string();
-			}
+			LOG_WARN(logging::gResourceLogger, "Error getting canonical path for '{}': {}. Using original path as key.", path, ec.message());
+			canonicalPathStr = path; // Fallback to original path
 		}
 		else
 		{
-			// File doesn't exist according to std::filesystem::exists.
-			// Assimp might still find it relative to the model file. Use the provided path.
-			canonicalPathStr = path;
-			LOG_TRACE(logging::gResourceLogger, "Texture file '{}' not found via filesystem check. Proceeding with path for Assimp.", path);
+			canonicalPathStr = canonicalPath.string();
 		}
+	}
+	else
+	{
+		canonicalPathStr = path;
+	}
 
-		const bool srgb = type != aiTextureType_NORMALS
-			&& type != aiTextureType_HEIGHT
-			&& type != aiTextureType_DISPLACEMENT
-			&& type != aiTextureType_METALNESS
-			&& type != aiTextureType_DIFFUSE_ROUGHNESS
-			&& type != aiTextureType_UNKNOWN
-			&& type != aiTextureType_AMBIENT_OCCLUSION
-			&& type != aiTextureType_LIGHTMAP;
-		uniqueKey = canonicalPathStr + (srgb ? "" : "#linear");
+	const bool srgb = type != aiTextureType_NORMALS
+		&& type != aiTextureType_HEIGHT
+		&& type != aiTextureType_DISPLACEMENT
+		&& type != aiTextureType_METALNESS
+		&& type != aiTextureType_DIFFUSE_ROUGHNESS
+		&& type != aiTextureType_UNKNOWN
+		&& type != aiTextureType_AMBIENT_OCCLUSION
+		&& type != aiTextureType_LIGHTMAP;
+	const auto uniqueKey = canonicalPathStr + (srgb ? "" : "#linear");
 
-		// Check cache first
-		if (auto it = mTextureMap.find(uniqueKey); it != mTextureMap.end())
-		{
-			return it->second;
-		}
+	// Check cache first
+	if (auto it = mTextureMap.find(uniqueKey); it != mTextureMap.end())
+	{
+		return it->second;
+	}
 
-		// Load from file - Texture constructor should log errors
+	try
+	{
 		auto texture = std::make_shared<Texture>(canonicalPathStr, srgb);
-		// Cache texture even if loading failed internally; renderer handles invalid textures
 		mTextureMap.emplace(uniqueKey, texture);
+		LOG_INFO(logging::gResourceLogger, "Loaded texture: {}", canonicalPathStr);
 		return texture;
+	}
+	catch (const std::runtime_error& error)
+	{
+		LOG_WARN(logging::gResourceLogger, "Texture '{}' rejected: {}", canonicalPathStr, error.what());
+		return nullptr;
 	}
 }
 
@@ -259,8 +268,18 @@ std::shared_ptr<Model> GraphicsManager::getModel(const std::string& name)
 	}
 }
 
-std::shared_ptr<Model> GraphicsManager::loadModel(std::string_view path, std::string name)
+std::shared_ptr<Model> GraphicsManager::loadModel(std::string_view path, std::string name, std::string* failureReason)
 {
+	const auto reject = [&](std::string_view reason) -> std::shared_ptr<Model> {
+		if (failureReason)
+			*failureReason = reason;
+		else
+			LOG_ERROR(logging::gResourceLogger, "Model '{}' from '{}' rejected: {}", name, path, reason);
+		return nullptr;
+	};
+	if (path.empty() || path.find('\0') != std::string_view::npos)
+		return reject("Model path is empty or contains an embedded NUL");
+
 	// Check if model already loaded
 	auto it = mModelMap.find(name);
 	if (it != mModelMap.end())
@@ -272,7 +291,8 @@ std::shared_ptr<Model> GraphicsManager::loadModel(std::string_view path, std::st
 	// Load model using Assimp
 	Assimp::Importer importer;
 	// Optimize mesh data and structure
-	const aiScene* scene = importer.ReadFile(path.data(),
+	const std::string source(path);
+	const aiScene* scene = importer.ReadFile(source.c_str(),
 											 aiProcess_Triangulate |           // Ensure models are triangles
 											 aiProcess_FlipUVs |               // Flip UVs to match OpenGL convention
 											 aiProcess_CalcTangentSpace |      // Calculate tangents and bitangents
@@ -285,10 +305,7 @@ std::shared_ptr<Model> GraphicsManager::loadModel(std::string_view path, std::st
 	);
 
 	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
-	{
-		LOG_ERROR(logging::gResourceLogger, "Assimp error loading '{}': {}", path, importer.GetErrorString());
-		return nullptr;
-	}
+		return reject(fmt::format("Assimp import failed: {}", importer.GetErrorString()));
 
 	// Use std::filesystem for robust path handling
 	std::filesystem::path modelPath(path);
@@ -300,12 +317,17 @@ std::shared_ptr<Model> GraphicsManager::loadModel(std::string_view path, std::st
 
 	// Process the root node recursively
 	std::vector<MeshInstance> meshInstances;
-	processNode(scene->mRootNode, scene, directory, glm::mat4(1.0f), meshInstances);
-
-	if (meshInstances.empty())
+	EmbeddedTextures embeddedTextures;
+	try
 	{
-		LOG_WARN(logging::gResourceLogger, "No meshes processed for model '{}' from path '{}'. Check model file or processing logic.", name, path);
+		processNode(scene->mRootNode, scene, directory, glm::mat4(1.0f), meshInstances, embeddedTextures);
 	}
+	catch (const std::runtime_error& error)
+	{
+		return reject(error.what());
+	}
+	if (meshInstances.empty())
+		return reject("No drawable triangle meshes");
 
 	auto model = std::make_shared<Model>(std::move(meshInstances));
 	model->setName(name);
@@ -317,10 +339,11 @@ std::shared_ptr<Model> GraphicsManager::loadModel(std::string_view path, std::st
 
 
 
-std::shared_ptr<Mesh> GraphicsManager::processMesh(aiMesh* mesh, const aiScene* scene, const std::string& directory)
+std::shared_ptr<Mesh> GraphicsManager::processMesh(aiMesh* mesh, const aiScene* scene, const std::string& directory,
+												   EmbeddedTextures& embeddedTextures)
 {
-	ASSERT_LOG(logging::gResourceLogger, mesh != nullptr, "Received null aiMesh pointer in processMesh.");
-	if (!mesh) return nullptr; // Defensive return after assert
+	if (!mesh || !mesh->HasPositions() || !mesh->HasFaces())
+		return nullptr;
 
 	std::vector<Vertex> vertices;
 	vertices.reserve(mesh->mNumVertices);
@@ -358,45 +381,26 @@ std::shared_ptr<Mesh> GraphicsManager::processMesh(aiMesh* mesh, const aiScene* 
 
 	std::vector<unsigned int> indices;
 	indices.reserve(mesh->mNumFaces * 3);
-	for (unsigned int i = 0; i < mesh->mNumFaces; i++)
+	for (unsigned int i = 0; i < mesh->mNumFaces; ++i)
 	{
-		aiFace face = mesh->mFaces[i];
-		if (face.mNumIndices != 3)
-		{
-			LOG_WARN(logging::gResourceLogger, "Non-triangular face encountered in mesh '{}'. Index count: {}. Skipping face.", mesh->mName.C_Str(), face.mNumIndices);
-			continue; // Skip non-triangles
-		}
-		for (unsigned int j = 0; j < face.mNumIndices; j++)
-		{
-			indices.push_back(face.mIndices[j]);
-		}
+		const auto& face = mesh->mFaces[i];
+		if (face.mNumIndices != 3 || !face.mIndices)
+			continue;
+		const auto* triangle = face.mIndices;
+		if (triangle[0] >= mesh->mNumVertices || triangle[1] >= mesh->mNumVertices || triangle[2] >= mesh->mNumVertices)
+			continue;
+		indices.insert(indices.end(), triangle, triangle + 3);
 	}
 
-	// Process material
-	std::shared_ptr<Material> material = nullptr;
-	if (mesh->mMaterialIndex >= 0 && scene->HasMaterials()) // Check if material index is valid and materials exist
-	{
-		// Ensure index is within bounds
-		if (mesh->mMaterialIndex < scene->mNumMaterials)
-		{
-			aiMaterial* ai_material = scene->mMaterials[mesh->mMaterialIndex];
-			material = loadMaterial(ai_material, directory, scene);
-			if (!material)
-			{
-				LOG_WARN(logging::gResourceLogger, "Failed to load material for mesh '{}' (Material Index: {}). Mesh will have no material.", mesh->mName.C_Str(), mesh->mMaterialIndex);
-				// Assign a default material or handle appropriately? For now, it remains nullptr.
-			}
-		}
-		else
-		{
-			LOG_ERROR(logging::gResourceLogger, "Mesh '{}' has out-of-bounds material index ({}), scene has {} materials.", mesh->mName.C_Str(), mesh->mMaterialIndex, scene->mNumMaterials);
-		}
-	}
-	else if (!scene->HasMaterials())
-	{
-		LOG_WARN(logging::gResourceLogger, "Mesh '{}' references material index {} but scene has no materials.", mesh->mName.C_Str(), mesh->mMaterialIndex);
-	}
+	if (indices.empty())
+		return nullptr;
 
+	std::shared_ptr<Material> material;
+	if (scene->HasMaterials() && mesh->mMaterialIndex < scene->mNumMaterials)
+	{
+		if (aiMaterial* source = scene->mMaterials[mesh->mMaterialIndex])
+			material = loadMaterial(source, directory, scene, embeddedTextures);
+	}
 
 	auto new_mesh = std::make_shared<Mesh>(std::move(vertices), std::move(indices), material);
 
@@ -413,7 +417,8 @@ std::shared_ptr<Mesh> GraphicsManager::processMesh(aiMesh* mesh, const aiScene* 
 	return new_mesh;
 }
 
-std::shared_ptr<Material> GraphicsManager::loadMaterial(aiMaterial* mat, const std::string& directory, const aiScene* scene)
+std::shared_ptr<Material> GraphicsManager::loadMaterial(aiMaterial* mat, const std::string& directory, const aiScene* scene,
+													   EmbeddedTextures& embeddedTextures)
 {
 	ASSERT_LOG(logging::gResourceLogger, mat != nullptr, "Received null aiMaterial pointer in loadMaterial.");
 	if (!mat) return nullptr;
@@ -524,7 +529,7 @@ std::shared_ptr<Material> GraphicsManager::loadMaterial(aiMaterial* mat, const s
 
 	auto loadTextureType = [&](aiTextureType texType) -> std::shared_ptr<Texture>
 		{
-			auto textures = loadMaterialTextures(mat, texType, directory, scene);
+			auto textures = loadMaterialTextures(mat, texType, directory, scene, embeddedTextures);
 			if (!textures.empty())
 			{
 				if (textures.size() > 1)
@@ -648,7 +653,8 @@ std::vector<std::shared_ptr<Texture>> GraphicsManager::loadMaterialTextures(
 	const aiMaterial* mat,
 	aiTextureType type,
 	const std::string& directory,
-	const aiScene* scene)
+	const aiScene* scene,
+	EmbeddedTextures& embeddedTextures)
 {
 	std::vector<std::shared_ptr<Texture>> textures;
 	unsigned int textureCount = mat->GetTextureCount(type);
@@ -705,7 +711,9 @@ std::vector<std::shared_ptr<Texture>> GraphicsManager::loadMaterialTextures(
 
 		// Use the central loadTexture function (handles caching, embedded/external logic)
 
-		if (auto texture = loadTexture(full_path_or_key, type, scene))
+		if (auto texture = full_path_or_key.starts_with('*')
+			? loadEmbeddedTexture(full_path_or_key, scene, &embeddedTextures)
+			: loadTexture(full_path_or_key, type))
 		{
 			if (type == aiTextureType_NORMALS || type == aiTextureType_HEIGHT || type == aiTextureType_DISPLACEMENT)
 			{
@@ -728,7 +736,7 @@ std::shared_ptr<EnvironmentMap> GraphicsManager::loadEnvironmentMap(std::string 
                                                                     equirectangularToCubemapShader, const std::shared_ptr<Shader>
                                                                     & irradianceShader, const std::shared_ptr<Shader>&
                                                                     prefilterShader, const std::shared_ptr<Shader>&
-                                                                    brdfShader)
+                                                                    brdfShader, std::string* failureReason)
 {
 	auto it = mEnvironmentMap.find(name);
 	if (it != mEnvironmentMap.end())
@@ -737,22 +745,24 @@ std::shared_ptr<EnvironmentMap> GraphicsManager::loadEnvironmentMap(std::string 
 		return it->second;
 	}
 
-	// Validate required shaders (check for null pointers)
-	// relies on Shader constructor logging errors if compilation fails
-	if (!equirectangularToCubemapShader || !irradianceShader || !prefilterShader || !brdfShader)
+	try
 	{
-		LOG_ERROR(logging::gResourceLogger, "Cannot load environment map '{}'. One or more required shaders are null.", name);
+		auto environmentMap = std::make_shared<EnvironmentMap>(hdrPath, equirectangularToCubemapShader,
+															  irradianceShader, prefilterShader, brdfShader);
+		mEnvironmentMap.emplace(name, environmentMap);
+		LOG_INFO(logging::gResourceLogger, "Successfully loaded environment map '{}' from '{}'", name, hdrPath);
+		return environmentMap;
+	}
+	catch (const std::runtime_error& error)
+	{
+		if (failureReason)
+			*failureReason = error.what();
+		else
+			LOG_ERROR(logging::gResourceLogger, "Environment '{}' from '{}' rejected: {}", name, hdrPath, error.what());
 		return nullptr;
 	}
-
-	// EnvironmentMap constructor should log errors if it fails internally
-	auto environmentMap = std::make_shared<EnvironmentMap>(hdrPath, equirectangularToCubemapShader, irradianceShader, prefilterShader, brdfShader);
-
-	// Cache the map regardless of internal loading status; renderer handles invalid maps
-	mEnvironmentMap.emplace(name, environmentMap); // Use name directly for caching
-	LOG_INFO(logging::gResourceLogger, "Successfully loaded environment map '{}' from '{}'", name, hdrPath);
-	return environmentMap;
 }
+
 
 std::shared_ptr<EnvironmentMap> GraphicsManager::getEnvironmentMap(const std::string& name)
 {
@@ -768,7 +778,7 @@ std::shared_ptr<EnvironmentMap> GraphicsManager::getEnvironmentMap(const std::st
 	}
 }
 
-void GraphicsManager::processNode(const aiNode* node, const aiScene* scene, const std::string& directory, const glm::mat4& parentTransform, std::vector<MeshInstance>& meshInstances)
+void GraphicsManager::processNode(const aiNode* node, const aiScene* scene, const std::string& directory, const glm::mat4& parentTransform, std::vector<MeshInstance>& meshInstances, EmbeddedTextures& embeddedTextures)
 {
 	ASSERT_LOG(logging::gResourceLogger, node != nullptr, "Received null aiNode pointer in processNode.");
 	ASSERT_LOG(logging::gResourceLogger, scene != nullptr, "Received null aiScene pointer in processNode.");
@@ -787,7 +797,7 @@ void GraphicsManager::processNode(const aiNode* node, const aiScene* scene, cons
 		}
 
 		aiMesh* ai_mesh = scene->mMeshes[meshIndex];
-		if (auto mesh = processMesh(ai_mesh, scene, directory))
+		if (auto mesh = processMesh(ai_mesh, scene, directory, embeddedTextures))
 		{
 			meshInstances.emplace_back(mesh, nodeTransform); // Use emplace_back with constructor
 		}
@@ -801,7 +811,7 @@ void GraphicsManager::processNode(const aiNode* node, const aiScene* scene, cons
 	for (unsigned int i = 0; i < node->mNumChildren; i++)
 	{
 		// Pass current node's combined transform to children
-		processNode(node->mChildren[i], scene, directory, nodeTransform, meshInstances);
+		processNode(node->mChildren[i], scene, directory, nodeTransform, meshInstances, embeddedTextures);
 	}
 }
 

@@ -5,33 +5,37 @@
 #include "Engine/Graphics/Vertex.hpp"
 #include "VertexBuffer.hpp"
 #include "OpenGLUtil.hpp"
+#include <stdexcept>
 
 VertexArray::VertexArray(VertexBuffer vertexBuffer, IndexBuffer indexBuffer) : mVertexBuffer(std::move(vertexBuffer)), mIndexBuffer(std::move(indexBuffer))
 {
-	GL_CHECK(glGenVertexArrays(1, &mVAO));
-	GL_CHECK(glBindVertexArray(mVAO));
-	mVertexBuffer.bind();
-
-	// Position Attribute
-	GL_CHECK(glEnableVertexAttribArray(0));
-	GL_CHECK(glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position)));
-
-	// Normal Attribute
-	GL_CHECK(glEnableVertexAttribArray(1));
-	GL_CHECK(glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, normal)));
-
-	// Texture Coordinates Attribute
-	GL_CHECK(glEnableVertexAttribArray(2));
-	GL_CHECK(glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, texture_coordinates)));
-
-	// Tangent Attribute
-	GL_CHECK(glEnableVertexAttribArray(3));
-	GL_CHECK(glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, tangent)));
-
-	// Bitangent Attribute
-	GL_CHECK(glEnableVertexAttribArray(4));
-	GL_CHECK(glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, bitangent)));
-
+	const gl::ResourceErrorScope errors;
+	mVAO = 0;
+	glad_glCreateVertexArrays(1, &mVAO);
+	try
+	{
+		errors.requireSuccess("Mesh vertex array allocation");
+		if (!mVAO)
+			throw std::runtime_error("Could not allocate a mesh vertex array");
+		glad_glVertexArrayVertexBuffer(mVAO, 0, mVertexBuffer.getID(), 0, sizeof(Vertex));
+		glad_glVertexArrayElementBuffer(mVAO, mIndexBuffer.getID());
+		const auto attribute = [this](GLuint index, GLint components, GLuint offset) {
+			glad_glEnableVertexArrayAttrib(mVAO, index);
+			glad_glVertexArrayAttribFormat(mVAO, index, components, GL_FLOAT, GL_FALSE, offset);
+			glad_glVertexArrayAttribBinding(mVAO, index, 0);
+		};
+		attribute(0, 3, offsetof(Vertex, position));
+		attribute(1, 3, offsetof(Vertex, normal));
+		attribute(2, 2, offsetof(Vertex, texture_coordinates));
+		attribute(3, 3, offsetof(Vertex, tangent));
+		attribute(4, 3, offsetof(Vertex, bitangent));
+		errors.requireSuccess("Mesh vertex array setup");
+	}
+	catch (...)
+	{
+		glad_glDeleteVertexArrays(1, &mVAO);
+		throw;
+	}
 }
 
 VertexArray::~VertexArray()
@@ -72,14 +76,11 @@ VertexArray& VertexArray::operator=(VertexArray&& other) noexcept
 void VertexArray::bind() const
 {
 	GL_CHECK(glBindVertexArray(mVAO));
-	mIndexBuffer.bind();
 }
 
 void VertexArray::unbind() const
 {
 	GL_CHECK(glBindVertexArray(0));
-	mIndexBuffer.unbind();
-
 }
 
 const VertexBuffer& VertexArray::getVertexBuffer() const

@@ -37,44 +37,35 @@ int main()
 	const auto logDirectory = paths->state.empty() ? std::filesystem::path{} : paths->state / "logs";
 	if (!logging::init(logDirectory))
 		return EXIT_FAILURE;
+	struct ApplicationShutdown
+	{
+		~ApplicationShutdown()
+		{
+			GameManager::finalShutdown();
+			logging::shutdown();
+		}
+	} shutdown;
+
 	if (!checkResourceDirectory(paths->shaders) || !checkResourceDirectory(paths->assets))
+		return EXIT_FAILURE;
+
+	try
 	{
-		logging::shutdown();
+		LOG_INFO(logging::gEngineLogger, "Starting application");
+		LOG_INFO(logging::gEngineLogger, "Initializing engine systems");
+		GameManager::firstInit();
+		GameManager::mCurrentScene = std::make_unique<TestScene>();
+		GameManager::init();
+
+		LOG_INFO(logging::gEngineLogger, "Entering main loop");
+		GameManager::gameLoop();
+		LOG_INFO(logging::gEngineLogger, "Shutting down");
+		GameManager::shutdown();
+		return EXIT_SUCCESS;
+	}
+	catch (const std::exception& error)
+	{
+		std::fprintf(stderr, "CamEngine: %s\n", error.what());
 		return EXIT_FAILURE;
 	}
-	LOG_INFO(logging::gEngineLogger, "Starting application");
-	
-	
-	// Initialize engine systems
-	LOG_INFO(logging::gEngineLogger, "Initializing engine systems");
-	if (!GameManager::firstInit())
-	{
-		std::fprintf(stderr, "CamEngine: Required shader programs could not be loaded from '%s'\n",
-					 paths->shaders.string().c_str());
-		GameManager::finalShutdown();
-		logging::shutdown();
-		return EXIT_FAILURE;
-	}
-	
-	// Load and initialize the test scene
-	LOG_INFO(logging::gEngineLogger, "Creating test scene");
-	GameManager::mCurrentScene = std::make_unique<TestScene>();
-	
-	// Initialize the scene
-	LOG_INFO(logging::gEngineLogger, "Initializing scene");
-	GameManager::init();
-	
-	// Run the game loop
-	LOG_INFO(logging::gEngineLogger, "Entering main loop");
-	GameManager::gameLoop();
-	
-	// Perform an orderly shutdown
-	LOG_INFO(logging::gEngineLogger, "Shutting down");
-	GameManager::shutdown();
-	GameManager::finalShutdown();
-	
-	// Clean up systems
-	logging::shutdown();
-	
-	return EXIT_SUCCESS;
 }

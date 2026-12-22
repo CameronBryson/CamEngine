@@ -117,30 +117,27 @@ void Mesh::draw(const std::shared_ptr<Shader>& shadowShader, const glm::mat4& mo
 		return;
 	}
 
-	if (bindMaterial)
-	{
-		if (!mMaterial)
-		{
-			LOG_WARN(logging::gGraphicsLogger, "Attempted to shadow draw Mesh '{}' with material binding, but no material is set.", mName);
-		}
-	}
+	static const Material defaultMaterial;
+	const Material& material = mMaterial ? *mMaterial : defaultMaterial;
 
 	shadowShader->use();
 	shadowShader->setMat4("model", model);
 
-	const bool twoSided = mMaterial && mMaterial->isTwoSided();
+	const bool twoSided = material.isTwoSided();
 	if (twoSided)
 		GL_CHECK(glDisable(GL_CULL_FACE));
 
 	const bool cutoutShader = glGetUniformLocation(shadowShader->getID(), "useCutout") != -1;
-	const bool cutout = cutoutShader && mMaterial && mMaterial->getAlphaMode() == Material::AlphaMode::Mask && mMaterial->getAlbedoTexture();
+	const auto albedo = cutoutShader ? material.getAlbedoTexture() : nullptr;
+	const bool hasAlbedo = albedo && albedo->isLoaded();
+	const bool cutout = hasAlbedo && material.getAlphaMode() == Material::AlphaMode::Mask;
 	if (cutoutShader)
 	{
 		shadowShader->setInt("cutoutMap", 0);
-		shadowShader->setFloat("alphaCutoff", cutout ? mMaterial->getAlphaCutoff() : 0.0f);
+		shadowShader->setFloat("alphaCutoff", cutout ? material.getAlphaCutoff() : 0.0f);
 		shadowShader->setInt("useCutout", cutout ? 1 : 0);
-		if (mMaterial && mMaterial->getAlbedoTexture())
-			mMaterial->getAlbedoTexture()->bind(0);
+		if (hasAlbedo)
+			albedo->bind(0);
 		else
 		{
 			// The sampler has to be complete even when this draw does not cut out.
@@ -159,9 +156,9 @@ void Mesh::draw(const std::shared_ptr<Shader>& shadowShader, const glm::mat4& mo
 		}
 	}
 
-	if (bindMaterial && mMaterial)
+	if (bindMaterial)
 	{
-		mMaterial->bind(*shadowShader);
+		material.bind(*shadowShader);
 	}
 
 	mVertexArray->bind();
@@ -170,7 +167,7 @@ void Mesh::draw(const std::shared_ptr<Shader>& shadowShader, const glm::mat4& mo
 	//if (!ib) {
 	//    LOG_ERROR(logging::gGraphicsLogger, "Attempted to shadow draw Mesh '{}', but it has no index buffer.", mName);
 	//    mVertexArray->unbind();
-	//    if (bindMaterial && mMaterial) mMaterial->unbind();
+	//    if (bindMaterial) material.unbind();
 	//    return;
 	//}
 
@@ -183,9 +180,9 @@ void Mesh::draw(const std::shared_ptr<Shader>& shadowShader, const glm::mat4& mo
 	}
 	if (twoSided)
 		GL_CHECK(glEnable(GL_CULL_FACE));
-	if (bindMaterial && mMaterial)
+	if (bindMaterial)
 	{
-		mMaterial->unbind();
+		material.unbind();
 	}
 }
 

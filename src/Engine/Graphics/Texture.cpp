@@ -1,10 +1,14 @@
 #include "pch.hpp"
 #include "Texture.hpp"
+#include "ImageInput.hpp"
+#include "BakeProgram.hpp"
 
+#include <array>
 #include <stdexcept>
-#include <iostream>
+#include <limits>
+#include <memory>
 #include "Engine/Util/EngineUtil.hpp"
-#include "stb_image.h"
+#include "Bindings/stb_image.h"
 #include <glad/glad.h>
 #include "OpenGLUtil.hpp"
 #include "Shader.hpp"
@@ -35,6 +39,75 @@ static glm::mat4 captureViews[] =
 	// -Z face
 	glm::lookAt(glm::vec3(0.0f), glm::vec3(0.0f,  0.0f, -1.0f), glm::vec3(0.0f, -1.0f,  0.0f))
 };
+
+namespace
+{
+	template <typename Pixel>
+	using DecodedImage = std::unique_ptr<Pixel, decltype(&stbi_image_free)>;
+
+	std::string imagePath(std::string_view path)
+	{
+		if (path.empty() || path.find('\0') != std::string_view::npos)
+			throw std::runtime_error("Image path is empty or contains an embedded NUL");
+		return std::string(path);
+	}
+
+	void validateImageSize(unsigned int width, unsigned int height, GLenum limit = GL_MAX_TEXTURE_SIZE)
+	{
+		GLint maxSize = 0;
+		glGetIntegerv(limit, &maxSize);
+		if (maxSize <= 0 || width == 0 || height == 0 ||
+			width > static_cast<unsigned int>(maxSize) || height > static_cast<unsigned int>(maxSize))
+			throw std::runtime_error("Image dimensions are outside the supported texture size");
+	}
+
+	Texture allocateTexture(int width, int height, Texture::Type type)
+	{
+		const gl::ResourceErrorScope errors;
+		GLuint id = 0;
+		glad_glGenTextures(1, &id);
+		Texture candidate(id, width, height, type);
+		errors.requireSuccess("OpenGL texture name allocation");
+		if (id == 0)
+			throw std::runtime_error("Could not allocate a texture name");
+		return candidate;
+	}
+
+	class TightPixelUnpack
+	{
+	public:
+		TightPixelUnpack()
+		{
+			glGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &mBuffer);
+			if (mBuffer)
+				glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+			for (size_t i = 0; i < settings.size(); ++i)
+			{
+				glGetIntegerv(settings[i].first, &mPrevious[i]);
+				if (mPrevious[i] != settings[i].second)
+					glPixelStorei(settings[i].first, settings[i].second);
+			}
+		}
+
+		~TightPixelUnpack()
+		{
+			for (size_t i = 0; i < settings.size(); ++i)
+				if (mPrevious[i] != settings[i].second)
+					glPixelStorei(settings[i].first, mPrevious[i]);
+			if (mBuffer)
+				glBindBuffer(GL_PIXEL_UNPACK_BUFFER, mBuffer);
+		}
+
+	private:
+		static constexpr std::array<std::pair<GLenum, GLint>, 5> settings = {{
+			{ GL_UNPACK_ALIGNMENT, 1 }, { GL_UNPACK_ROW_LENGTH, 0 }, { GL_UNPACK_SKIP_PIXELS, 0 },
+			{ GL_UNPACK_SKIP_ROWS, 0 }, { GL_UNPACK_SWAP_BYTES, GL_FALSE }
+		}};
+		std::array<GLint, settings.size()> mPrevious{};
+		GLint mBuffer = 0;
+	};
+
+}
 
 // OpenGL Wrapper Methods Implementation
 void Texture::genTextures(const unsigned int count, unsigned int* textureIDs)
@@ -97,291 +170,150 @@ void Texture::framebufferTexture2D(const unsigned int target, const unsigned int
 	GL_CHECK(glFramebufferTexture2D(target, attachment, textarget, texture, level));
 }
 
-// Create an empty 2D texture with specified dimensions and format
-Texture::Texture(const int width, const int height, const Format format)
-	: mWidth(width), mHeight(height), mType(Type::TEXTURE_2D), mFormat(format)
+Texture::Texture(int width, int height, Format format)
 {
-	mTextureID = createEmptyTexture2D(width, height, format);
-
-	// Set default parameters
-	setFilterMode(FilterMode::Linear, FilterMode::Linear);
-	setWrapMode(WrapMode::Repeat, WrapMode::Repeat);
+	validateImageSize(width, height);
+	auto candidate = allocateTexture(width, height, Type::TEXTURE_2D);
+	const gl::ResourceErrorScope errors;
+	glad_glBindTexture(GL_TEXTURE_2D, candidate.mTextureID);
+	errors.requireSuccess("OpenGL texture binding");
+	glad_glTexImage2D(GL_TEXTURE_2D, 0, toGLInternalFormat(format), width, height, 0,
+				 toGLFormat(format), toGLType(format), nullptr);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glad_glBindTexture(GL_TEXTURE_2D, 0);
+	errors.requireSuccess("OpenGL texture upload");
+	candidate.mFormat = format;
+	*this = std::move(candidate);
 }
 
-// Load a 2D texture from a file
 Texture::Texture(std::string_view filePath, bool srgb)
-	: mTextureID(0), mWidth(0), mHeight(0), mType(Type::TEXTURE_2D)
 {
-	// Generate and bind the texture
-	genTextures(1, &mTextureID);
-	ASSERT_LOG(logging::gGraphicsLogger, mTextureID != 0, "Failed to generate texture ID.");
-
-	bindTexture(GL_TEXTURE_2D, mTextureID);
-
-	// Load the texture data using stb_image
-	int nrChannels;
-	stbi_set_flip_vertically_on_load(false); // Don't flip, maintain your current convention
-	unsigned char* data = stbi_load(filePath.data(), &mWidth, &mHeight, &nrChannels, 0);
+	const auto path = imagePath(filePath);
+	const auto bytes = image_input::readFile(path);
+	stbi_set_flip_vertically_on_load_thread(false);
+	int width = 0, height = 0, channels = 0;
+	DecodedImage<stbi_uc> data(stbi_load_from_memory(bytes.data(), static_cast<int>(bytes.size()),
+													  &width, &height, &channels, 0), stbi_image_free);
 	if (!data)
-	{
-		bindTexture(GL_TEXTURE_2D, 0); // Unbind the texture
-		deleteTextures(1, &mTextureID);
-		ASSERT_LOG(logging::gResourceLogger, false, "Failed to load texture: {}", filePath);
-	}
-	LOG_INFO(logging::gResourceLogger, "Loaded texture: {}", filePath);
+		throw std::runtime_error(fmt::format("Could not decode image: {}", stbi_failure_reason()));
 
-	// Determine the texture format
-	GLenum format;
-	GLenum internalFormat;
-
-	if (nrChannels == 1)
-	{
-		format = GL_RED;
-		internalFormat = GL_RED;
-		mFormat = Format::R;
-	}
-	else if (nrChannels == 2)
-	{
-		format = GL_RG;
-		internalFormat = GL_RG8;
-		mFormat = Format::RG;
-	}
-	else if (nrChannels == 3)
-	{
-		format = GL_RGB;
-		// Normals and metal-roughness are data. Decoding them as sRGB
-		// flattens roughness to a mirror and skews the leaf normals.
-		internalFormat = srgb ? GL_SRGB : GL_RGB8;
-		mFormat = Format::RGB;
-	}
-	else if (nrChannels == 4)
-	{
-		format = GL_RGBA;
-		internalFormat = srgb ? GL_SRGB_ALPHA : GL_RGBA8;
-		mFormat = Format::RGBA;
-	}
-	else
-	{
-		LOG_WARN(logging::gGraphicsLogger, "Unknown format: {} channels. Defaulting to GL_RGB.", nrChannels);
-		format = GL_RGB;
-		internalFormat = GL_RGB8;
-		mFormat = Format::RGB;
-	}
-
-	// Upload the texture data to the GPU
-	texImage2D(GL_TEXTURE_2D, 0, internalFormat, mWidth, mHeight, 0, format, GL_UNSIGNED_BYTE, data);
-
-	// Set texture parameters using class methods (now unbind and use proper methods)
-	bindTexture(GL_TEXTURE_2D, 0);
-
-	// Set proper wrap mode based on format
-	setWrapMode(format == GL_RGBA ? WrapMode::ClampToEdge : WrapMode::Repeat,
-				format == GL_RGBA ? WrapMode::ClampToEdge : WrapMode::Repeat);
-	setFilterMode(FilterMode::LinearMipmapLinear, FilterMode::Linear);
-
-	// Generate mipmaps using our method
-	generateMipmaps();
-
-	// Free the image data
-	stbi_image_free(data);
+	*this = uploadImage(width, height, channels, data.get(), srgb);
 }
 
-// Create a cubemap texture from an HDR equirectangular map
-Texture::Texture(std::string_view equirectangularMapPath, const std::shared_ptr<Shader>& equirectShader)
-	: mTextureID(0), mWidth(0), mHeight(0), mType(Type::CUBEMAP), mFormat(Format::RGB16F)
+Texture::Texture(const aiTexture* image)
 {
-	stbi_set_flip_vertically_on_load(true);
-	int w, h, nrComponents;
-	float* hdrData = stbi_loadf(equirectangularMapPath.data(), &w, &h, &nrComponents, 0);
-	ASSERT_LOG(logging::gResourceLogger, hdrData != nullptr, "Failed to load HDR: {}", equirectangularMapPath);
+	if (!image || !image->pcData || image->mWidth == 0)
+		throw std::runtime_error("Embedded texture has no image data");
 
-	GLuint hdrTexID;
-	genTextures(1, &hdrTexID);
-	bindTexture(GL_TEXTURE_2D, hdrTexID);
-	texImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, w, h, 0, GL_RGB, GL_FLOAT, hdrData);
-	texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-	stbi_image_free(hdrData);
-
-	genTextures(1, &mTextureID);
-	bindTexture(GL_TEXTURE_CUBE_MAP, mTextureID);
-	for (unsigned int i = 0; i < 6; ++i)
+	if (image->mHeight == 0)
 	{
-		texImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGB16F,
-				   ENV_MAP_SIZE, ENV_MAP_SIZE, 0, GL_RGB, GL_FLOAT, nullptr);
+		if (image->mWidth > static_cast<unsigned int>(std::numeric_limits<int>::max()))
+			throw std::runtime_error("Embedded texture byte length exceeds stb's input range");
+
+		image_input::validateHdr({ reinterpret_cast<const char*>(image->pcData), image->mWidth });
+		stbi_set_flip_vertically_on_load_thread(false);
+		int width = 0, height = 0, channels = 0;
+		DecodedImage<stbi_uc> data(
+			stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(image->pcData),
+								 static_cast<int>(image->mWidth), &width, &height, &channels, 0),
+			stbi_image_free);
+		if (!data)
+			throw std::runtime_error(fmt::format("Could not decode embedded image: {}", stbi_failure_reason()));
+
+		// Preserve the existing embedded-image format policy.
+		*this = uploadImage(width, height, channels, data.get(), channels == 4);
+		return;
 	}
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-	mWidth = ENV_MAP_SIZE;
-	mHeight = ENV_MAP_SIZE;
-	const auto fbo = std::make_shared<FrameBuffer>(
-		ENV_MAP_SIZE, ENV_MAP_SIZE, std::vector<FrameBufferAttachmentSpecification>
-	{ { FrameBufferAttachmentType::Depth, FrameBufferTextureFormat::Depth24 } }
-	);
-
-	// Configure the shader and bind the HDR texture
-	equirectShader->use();
-	equirectShader->setMat4("projection", captureProjection);
-	equirectShader->setInt("equirectangularMap", 0);
-	activeTexture(GL_TEXTURE0);
-	bindTexture(GL_TEXTURE_2D, hdrTexID);
-
-	GL_CHECK(glViewport(0, 0, ENV_MAP_SIZE, ENV_MAP_SIZE));
-	fbo->bind();
-	for (unsigned int i = 0; i < 6; ++i)
-	{
-		equirectShader->setMat4("view", captureViews[i]);
-		fbo->attachExternalTexture(
-			GL_COLOR_ATTACHMENT0,
-			GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
-			mTextureID,
-			0
-		);
-		fbo->setDrawBuffers({ GL_COLOR_ATTACHMENT0 });
-		fbo->clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		gl::drawCube();
-	}
-	fbo->unbind();
-
-	deleteTextures(1, &hdrTexID);
+	validateImageSize(image->mWidth, image->mHeight);
+	static_assert(sizeof(aiTexel) == 4);
+	*this = uploadImage(static_cast<int>(image->mWidth), static_cast<int>(image->mHeight),
+						4, image->pcData, true, GL_BGRA);
 }
 
-// Create a texture from an Assimp texture object
-Texture::Texture(const aiTexture* aiTex)
-	: mTextureID(0), mWidth(0), mHeight(0), mType(Type::TEXTURE_2D)
+Texture Texture::uploadImage(int width, int height, int channels, const void* data, bool srgb, GLenum sourceFormat)
 {
-	// Generate and bind the texture
-	genTextures(1, &mTextureID);
-	ASSERT_LOG(logging::gGraphicsLogger, mTextureID != 0, "Failed to generate texture ID.");
+	validateImageSize(width, height);
+	if (channels < 1 || channels > 4)
+		throw std::runtime_error("Decoded image must contain one to four channels");
 
-	bindTexture(GL_TEXTURE_2D, mTextureID);
-
-	unsigned char* data = nullptr;
-	GLenum format = GL_RGB;
-	GLenum internalFormat = GL_RGB8;
-
-	if (aiTex->mHeight == 0)
-	{
-		// Compressed texture (e.g., PNG, JPEG)
-		int nrChannels;
-		stbi_set_flip_vertically_on_load(false); // Don't flip, maintain your current convention
-		data = stbi_load_from_memory(
-			reinterpret_cast<const stbi_uc*>(aiTex->pcData),
-			static_cast<int>(aiTex->mWidth),
-			&mWidth,
-			&mHeight,
-			&nrChannels,
-			0
-		);
-
-		if (data)
-		{
-			if (nrChannels == 1)
-			{
-				format = GL_RED;
-				internalFormat = GL_RED;
-				mFormat = Format::R;
-			}
-			else if (nrChannels == 2)
-			{
-				format = GL_RG;
-				internalFormat = GL_RG8;
-				mFormat = Format::RG;
-			}
-			else if (nrChannels == 3)
-			{
-				format = GL_RGB;
-				internalFormat = GL_RGB8;
-				mFormat = Format::RGB;
-			}
-			else if (nrChannels == 4)
-			{
-				format = GL_RGBA;
-				internalFormat = GL_SRGB_ALPHA;
-				mFormat = Format::RGBA;
-			}
-			else
-			{
-				format = GL_RGB; // Fallback
-				internalFormat = GL_RGB8;
-				mFormat = Format::RGB;
-			}
-
-			// Upload the texture data to the GPU
-			texImage2D(GL_TEXTURE_2D, 0, internalFormat, mWidth, mHeight, 0, format, GL_UNSIGNED_BYTE, data);
-			bindTexture(GL_TEXTURE_2D, 0); // Unbind before using our methods
-
-			// Set texture parameters using class methods
-			setWrapMode(format == GL_RGBA ? WrapMode::ClampToEdge : WrapMode::Repeat,
-						format == GL_RGBA ? WrapMode::ClampToEdge : WrapMode::Repeat);
-			setFilterMode(FilterMode::LinearMipmapLinear, FilterMode::Linear);
-
-			// Generate mipmaps using our method
-			generateMipmaps();
-		}
-		else
-		{
-			LOG_CRITICAL(logging::gGraphicsLogger, "Failed to load embedded compressed texture.");
-			bindTexture(GL_TEXTURE_2D, 0); // Unbind the texture
-			ASSERT_LOG(logging::gGraphicsLogger, false, "Failed to load embedded compressed texture!");
-		}
-	}
-	else
-	{
-		// Uncompressed texture (RGBA8888 format)
-		mWidth = static_cast<int>(aiTex->mWidth);
-		mHeight = static_cast<int>(aiTex->mHeight);
-		mFormat = Format::RGBA;
-
-		// Allocate memory for texture data
-		data = new unsigned char[mWidth * mHeight * 4]; // 4 channels (RGBA)
-
-		// Copy data from aiTex->pcData (which is in aiTexel format)
-		for (unsigned int y = 0; y < static_cast<unsigned int>(mHeight); ++y)
-		{
-			for (unsigned int x = 0; x < static_cast<unsigned int>(mWidth); ++x)
-			{
-				unsigned int index = y * mWidth + x;
-				const aiTexel& texel = aiTex->pcData[index];
-				data[index * 4 + 0] = texel.r;
-				data[index * 4 + 1] = texel.g;
-				data[index * 4 + 2] = texel.b;
-				data[index * 4 + 3] = texel.a;
-			}
-		}
-
-		// Set format for RGBA
-		format = GL_RGBA;
+	constexpr Format formats[] = { Format::R, Format::RG, Format::RGB, Format::RGBA };
+	const Format format = formats[channels - 1];
+	GLenum internalFormat = toGLInternalFormat(format);
+	if (srgb && format == Format::RGB)
+		internalFormat = GL_SRGB;
+	if (srgb && format == Format::RGBA)
 		internalFormat = GL_SRGB_ALPHA;
 
-		// Upload texture data to GPU
-		texImage2D(GL_TEXTURE_2D, 0, internalFormat, mWidth, mHeight, 0, format, GL_UNSIGNED_BYTE, data);
-		bindTexture(GL_TEXTURE_2D, 0); // Unbind before using our methods
+	auto candidate = allocateTexture(width, height, Type::TEXTURE_2D);
+	const TightPixelUnpack unpack;
+	const gl::ResourceErrorScope errors;
+	const GLint wrap = format == Format::RGBA ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+	glad_glBindTexture(GL_TEXTURE_2D, candidate.mTextureID);
+	errors.requireSuccess("OpenGL texture binding");
+	glad_glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0,
+				 sourceFormat ? sourceFormat : toGLFormat(format), GL_UNSIGNED_BYTE, data);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+	glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glad_glGenerateMipmap(GL_TEXTURE_2D);
+	glad_glBindTexture(GL_TEXTURE_2D, 0);
+	errors.requireSuccess("OpenGL texture upload");
+	candidate.mFormat = format;
+	return candidate;
+}
 
-		// Set texture parameters using class methods
-		setWrapMode(WrapMode::ClampToEdge, WrapMode::ClampToEdge);
-		setFilterMode(FilterMode::LinearMipmapLinear, FilterMode::Linear);
+Texture::Texture(std::string_view equirectangularMapPath, const std::shared_ptr<Shader>& equirectShader)
+{
+	if (!equirectShader || !equirectShader->getID())
+		throw std::runtime_error("Panorama conversion requires a linked shader");
 
-		// Generate mipmaps using our method
-		generateMipmaps();
-	}
+	const auto path = imagePath(equirectangularMapPath);
+	int width = 0, height = 0;
+	auto data = [&] {
+		const auto bytes = image_input::readFile(path);
+		stbi_set_flip_vertically_on_load_thread(true);
+		return DecodedImage<float>(stbi_loadf_from_memory(bytes.data(), static_cast<int>(bytes.size()),
+																 &width, &height, nullptr, STBI_rgb), stbi_image_free);
+	}();
+	if (!data)
+		throw std::runtime_error(fmt::format("Could not decode panorama: {}", stbi_failure_reason()));
+	validateImageSize(width, height);
 
-	// Free the CPU-side data
-	if (aiTex->mHeight == 0)
+	const auto panorama = allocateTexture(width, height, Type::TEXTURE_2D);
 	{
-		stbi_image_free(data);
+		const TightPixelUnpack unpack;
+		const gl::ResourceErrorScope errors;
+		glad_glBindTexture(GL_TEXTURE_2D, panorama.mTextureID);
+		errors.requireSuccess("Panorama texture binding");
+		glad_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB16F, width, height, 0, GL_RGB, GL_FLOAT, data.get());
+		glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glad_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		errors.requireSuccess("Panorama texture upload");
 	}
-	else
+	data.reset();
+
+	auto cubemap = createEmptyCubemap(ENV_MAP_SIZE, Format::RGB16F);
+	FrameBuffer fbo(ENV_MAP_SIZE, ENV_MAP_SIZE,
+		{ { FrameBufferAttachmentType::Depth, FrameBufferTextureFormat::Depth24 } }, 1, "Panorama conversion");
+
+	BakeProgram program(equirectShader->getID(), "Panorama conversion setup");
+	program.setupCube(captureProjection, "equirectangularMap", 0, panorama.mTextureID);
+	for (unsigned int face = 0; face < 6; ++face)
 	{
-		delete[] data;
+		program.setView(captureViews[face]);
+		fbo.attachExternalTexture(GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + face,
+								  cubemap.mTextureID, 0);
+		gl::drawCube("Panorama conversion draw");
 	}
+	fbo.unbind();
+	*this = std::move(cubemap);
 }
 
 // Create a texture from an existing OpenGL texture ID
@@ -522,32 +454,23 @@ bool Texture::hasAlpha() const
 // Configure texture as a shadow sampler
 void Texture::setShadowSamplerParameters()
 {
-	bind(31); // Use a consistent slot for configuration
-
-	if (mType == Type::TEXTURE_2D)
+	const gl::ResourceErrorScope errors;
+	const bool cube = mType == Type::CUBEMAP;
+	const GLint wrap = cube ? GL_CLAMP_TO_EDGE : GL_CLAMP_TO_BORDER;
+	glad_glTextureParameteri(mTextureID, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glad_glTextureParameteri(mTextureID, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glad_glTextureParameteri(mTextureID, GL_TEXTURE_WRAP_S, wrap);
+	glad_glTextureParameteri(mTextureID, GL_TEXTURE_WRAP_T, wrap);
+	glad_glTextureParameteri(mTextureID, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+	glad_glTextureParameteri(mTextureID, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+	if (cube)
+		glad_glTextureParameteri(mTextureID, GL_TEXTURE_WRAP_R, wrap);
+	else
 	{
-		texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-		texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-		texParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-		texParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-
-		float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
-		texParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
+		const float borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+		glad_glTextureParameterfv(mTextureID, GL_TEXTURE_BORDER_COLOR, borderColor);
 	}
-	else if (mType == Type::CUBEMAP)
-	{
-		texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-		texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-		texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-		texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-		texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-		texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-	}
-
-	unbind(31);
+	errors.requireSuccess("Shadow texture sampling");
 }
 
 // Configure texture as a normal map
@@ -650,57 +573,28 @@ void Texture::generateMipmaps()
 
 // Static helper methods
 
-// Create an empty 2D texture
-GLuint Texture::createEmptyTexture2D(const int width, const int height, const Format format)
+Texture Texture::createEmptyCubemap(int size, Format format)
 {
-	GLuint textureID;
-	genTextures(1, &textureID);
-	bindTexture(GL_TEXTURE_2D, textureID);
+	validateImageSize(size, size, GL_MAX_CUBE_MAP_TEXTURE_SIZE);
+	auto candidate = allocateTexture(size, size, Type::CUBEMAP);
+	const gl::ResourceErrorScope errors;
+	glad_glBindTexture(GL_TEXTURE_CUBE_MAP, candidate.mTextureID);
+	errors.requireSuccess("OpenGL cubemap binding");
 
-	GLenum glInternalFormat = toGLInternalFormat(format);
-	GLenum glFormat = toGLFormat(format);
-	GLenum glType = toGLType(format);
-
-	texImage2D(GL_TEXTURE_2D, 0, glInternalFormat, width, height, 0, glFormat, glType, nullptr);
-
-	// Set default parameters directly since we don't have a Texture instance yet
-	texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	texParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-	bindTexture(GL_TEXTURE_2D, 0);
-
-	return textureID;
-}
-
-// Create an empty cubemap texture
-GLuint Texture::createEmptyCubemap(const int size, const Format format)
-{
-	GLuint textureID;
-	genTextures(1, &textureID);
-	bindTexture(GL_TEXTURE_CUBE_MAP, textureID);
-
-	GLenum glInternalFormat = toGLInternalFormat(format);
-	GLenum glFormat = toGLFormat(format);
-	GLenum glType = toGLType(format);
-
-	for (unsigned int i = 0; i < 6; ++i)
+	for (unsigned int face = 0; face < 6; ++face)
 	{
-		texImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, glInternalFormat,
-				   size, size, 0, glFormat, glType, nullptr);
+		glad_glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face, 0, toGLInternalFormat(format),
+					 size, size, 0, toGLFormat(format), toGLType(format), nullptr);
 	}
-
-	// Set default parameters directly since we don't have a Texture instance yet
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	texParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-
-	bindTexture(GL_TEXTURE_CUBE_MAP, 0);
-
-	return textureID;
+	glad_glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glad_glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glad_glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glad_glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glad_glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+	glad_glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+	errors.requireSuccess("OpenGL cubemap upload");
+	candidate.mFormat = format;
+	return candidate;
 }
 
 // Convert enum values to OpenGL constants

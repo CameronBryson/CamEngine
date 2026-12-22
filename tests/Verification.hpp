@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <vector>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -25,3 +26,22 @@ inline void expectBaselineFailure(std::string_view issue, bool reproduced, std::
 }
 
 void verifyGraphics(const std::filesystem::path& source, const std::filesystem::path& model);
+void verifyStartup();
+void verifyAdmission(const std::filesystem::path& shaders, const std::filesystem::path& model);
+
+struct ImagePair
+{
+	std::string name;
+	std::string complete;
+	std::string shortInput;
+};
+
+struct RejectedImage
+{
+	std::string name;
+	std::string bytes;
+};
+
+std::vector<ImagePair> imagePairs(const std::filesystem::path& root);
+std::vector<RejectedImage> unsupportedImages();
+void verifyImageInputs(const std::filesystem::path& root);

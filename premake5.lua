@@ -86,6 +86,7 @@ workspace "CamEngine"
         project "CamEngineVerification"
             location(output)
             configureEngineBuild()
+            defines { "CAMENGINE_STARTUP_VERIFICATION" }
             removefiles { "src/main.cpp" }
             files { "tests/**.cpp" }
             filter "files:tests/STransformHeader.cpp"

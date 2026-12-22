@@ -47,11 +47,26 @@ namespace gl {
     void beginFrame();
     void endFrame();
     void clearBackground();
-    void drawQuad();
-    void drawCube();
+    // A bake stage selects the color attachment and clears it before the checked draw.
+    void drawQuad(const char* bakeStage = nullptr);
+    void drawCube(const char* bakeStage = nullptr);
     void checkGLState();
     void checkTextureState(unsigned int unit);
     void framebufferSizeCallback(GLFWwindow* window, int width, int height);
+
+    // Resource acquisition handles driver errors before publishing its result.
+    // Submit checked operations via raw glad_gl entry points so GLAD cannot consume their errors.
+    class ResourceErrorScope
+    {
+    public:
+        ResourceErrorScope();
+        ~ResourceErrorScope();
+        ResourceErrorScope(const ResourceErrorScope&) = delete;
+        ResourceErrorScope& operator=(const ResourceErrorScope&) = delete;
+        void requireSuccess(const char* operation) const;
+    };
+
+    GLuint uploadStaticBuffer(GLenum target, GLenum binding, GLsizeiptr size, const void* data, const char* operation);
 
     // Debug features
     void enableDebugOutput(bool enable);

@@ -21,11 +21,6 @@ public:
 				   const std::shared_ptr<Shader>& brdfShader);
 	~EnvironmentMap();
 
-	// Generate different maps for PBR rendering
-	void generateIrradianceMap(const std::shared_ptr<Shader>& irradianceShader);
-	void generatePrefilterMap(const std::shared_ptr<Shader>& prefilterShader);
-	void generateBRDFLUT(const std::shared_ptr<Shader>& brdfShader);
-
 	// Texture binding utilities
 	void bindIrradiance(int slot) const;
 	void bindPrefilter(int slot) const;
@@ -34,14 +29,15 @@ public:
 	void unbindPrefilter(int slot) const;
 	void unbindBRDFLUT(int slot) const;
 
-	bool isLoaded() const
-	{
-		return mSkyboxCubemap && mIrradianceCubemap && mPrefilterCubemap && mBRDFLUT;
-	}
+	bool isLoaded() const;
 	// Draw the skybox
 	void drawSkybox(const std::shared_ptr<Shader>& skyboxShader) const;
 
 private:
+	// Generate different maps for PBR rendering
+	void generateIrradianceMap(const std::shared_ptr<Shader>& irradianceShader);
+	void generatePrefilterMap(const std::shared_ptr<Shader>& prefilterShader);
+	void generateBRDFLUT(const std::shared_ptr<Shader>& brdfShader);
 
 	std::unique_ptr<Texture> mSkyboxCubemap;
 	std::unique_ptr<Texture> mIrradianceCubemap;

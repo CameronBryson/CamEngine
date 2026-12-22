@@ -70,11 +70,13 @@ Each batch inherits the common start and finish procedure. Use the linked issue 
 
 **Owns** [CE-RES-018](../resources.md#ce-res-018), [CE-RES-005](../resources.md#ce-res-005), [CE-RES-006](../resources.md#ce-res-006), [CE-RUN-004](../runtime.md#ce-run-004)
 
+**State** Accepted (Review Attempt 4). Independent Debug and Release runs satisfied V01–V06, the approved 5-format image contract (`JPEG`, `PNG`, `BMP`, `TGA`, `Radiance HDR`; `PSD`, `PIC`, `GIF`, `PNM` compiled out), no-`stb` build task checks and 81/81 bundled-asset upstream qualification, verifying all four owned issues. [Independent acceptance review](../progress.md#r05-acceptance-2026-12-21) · [Format contract](../decisions.md#r05-third-escalation-proposal)
+
 **Change order.** Normalize and validate path and embedded identifiers first. Make decoded image/object ownership and error propagation atomic. Admit required models and environment only after their valid outputs exist, and choose explicit optional material fallbacks. Use application/scene/backend initialization that can clean up partial progress in reverse order while GL is still current.
 
 **Boundaries.** Start at Texture.cpp, GraphicsManager::loadTexture/loadModel/loadEnvironmentMap, main, GameManager::firstInit, OpenGLUtil and SRender::initImGui/viewport-target init. Surfaces, texture representation and cache identity remain in R11/R12. R25 addresses long-lived context-bound handles beyond startup unwind.
 
-**Exit check.** [V02](../verification.md#v02), [V05](../verification.md#v05) and [V06](../verification.md#v06) verify mandatory versus optional resources, intentional return codes, malformed resources and cleanup. Normal scene still links all programs, imports all existing resources and shuts down.
+**Exit check.** [V02](../verification.md#v02), [V05](../verification.md#v05) and [V06](../verification.md#v06) verify mandatory versus optional resources, intentional return codes, malformed resources and cleanup. The normal scene must still link all programs, import existing resources and shut down. [Acceptance criteria and implementation record](../progress.md#r05-2026-12-09)
 
 <a id="r06"></a>
 

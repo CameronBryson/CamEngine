@@ -32,7 +32,6 @@ void BaseScene::lateRender()
 
 void BaseScene::shutdown()
 {
-	mRenderSystem.shutdown();
 }
 
 void BaseScene::lateShutdown()

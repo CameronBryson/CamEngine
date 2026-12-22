@@ -67,12 +67,10 @@ void Material::bind(const Shader& shader) const
 	};
 
 	for (const MapBinding& map : maps)
-		shader.setInt(map.flagName, map.texture ? 1 : 0);
-
-	for (const MapBinding& map : maps)
 	{
-		const GLuint textureId = map.texture ? map.texture->getTextureID() : 0;
-		GL_CHECK(glBindTextureUnit(static_cast<GLuint>(map.slot), textureId));
+		const bool loaded = map.texture && map.texture->isLoaded();
+		shader.setInt(map.flagName, loaded ? 1 : 0);
+		GL_CHECK(glBindTextureUnit(static_cast<GLuint>(map.slot), loaded ? map.texture->getTextureID() : 0));
 	}
 
 	// Sampler units last, so a flag write cannot leave the albedo sampler on the normal map.

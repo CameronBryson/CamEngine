@@ -2,6 +2,7 @@
 #include "GameManager.hpp"
 #include "GraphicsManager.hpp"
 #include <chrono>
+#include <stdexcept>
 #include <thread>
 
 #include <iostream>
@@ -19,26 +20,31 @@ std::unique_ptr<BaseScene> GameManager::mCurrentScene = nullptr;
 std::unique_ptr<BaseScene> GameManager::mPendingScene = nullptr;
 
 std::unique_ptr<GraphicsManager> GameManager::mGraphicsManager = nullptr;
-bool GameManager::firstInit()
+void GameManager::firstInit()
 {
-
-	// Initialize OpenGL
 	gl::init();
-	LOG_INFO(logging::gEngineLogger, "OpenGL initialized successfully");
-
-	mGraphicsManager = std::make_unique<GraphicsManager>();
-	if (!mGraphicsManager->loadResources())
-		return false;
+	auto resources = std::make_unique<GraphicsManager>();
+	resources->loadResources();
+	mGraphicsManager = std::move(resources);
 	LOG_INFO(logging::gEngineLogger, "Graphics resources loaded successfully");
-	return true;
 }
-
 
 void GameManager::init()
 {
+	if (!mCurrentScene || !mGameWindow)
+		throw std::runtime_error("Scene initialization requires a scene and an active graphics context");
+
 	LOG_INFO(logging::gEngineLogger, "Initializing current scene...");
-	mCurrentScene->init();
-	mCurrentScene->lateInit();
+	try
+	{
+		mCurrentScene->init();
+		mCurrentScene->lateInit();
+	}
+	catch (...)
+	{
+		mCurrentScene.reset();
+		throw;
+	}
 	LOG_INFO(logging::gEngineLogger, "Scene initialization complete");
 }
 
@@ -74,15 +80,20 @@ void GameManager::shutdown()
 
 void GameManager::finalShutdown()
 {
-	LOG_INFO(logging::gEngineLogger, "Performing final shutdown...");
-	if (mGraphicsManager)
-	{
-		mGraphicsManager->unloadResources();
-	}
-	gl::shutdown();
-	LOG_INFO(logging::gEngineLogger, "Shutdown complete");
-}
+	auto* window = mGameWindow;
+	if (window)
+		glfwMakeContextCurrent(window);
 
+	mPendingScene.reset();
+	mCurrentScene.reset();
+
+	if (window)
+		glUseProgram(0);
+	mGraphicsManager.reset();
+	gl::shutdown();
+	if (window)
+		LOG_INFO(logging::gEngineLogger, "Shutdown complete");
+}
 
 // Update the game_loop function to limit FPS
 //void GameManager::gameLoop()

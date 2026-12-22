@@ -677,23 +677,39 @@ bool ImGui_ImplOpenGL3_CreateFontsTexture()
     // Upload texture to graphics system
     // (Bilinear sampling is required by default. Set 'io.Fonts->Flags |= ImFontAtlasFlags_NoBakedLines' or 'style.AntiAliasedLinesUseTex = false' to allow point/nearest sampling)
     GLint last_texture;
-    GL_CALL(glGetIntegerv(GL_TEXTURE_BINDING_2D, &last_texture));
-    GL_CALL(glGenTextures(1, &bd->FontTexture));
-    GL_CALL(glBindTexture(GL_TEXTURE_2D, bd->FontTexture));
-    GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR));
-    GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR));
-    GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE));
-    GL_CALL(glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE));
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &last_texture);
+    GLuint texture = 0;
+    glGenTextures(1, &texture);
+    if (!texture)
+    {
+        fprintf(stderr, "ERROR: ImGui OpenGL backend could not allocate the font texture (GL error 0x%x).\n", glGetError());
+        return false;
+    }
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 #ifdef GL_UNPACK_ROW_LENGTH // Not on WebGL/ES
-    GL_CALL(glPixelStorei(GL_UNPACK_ROW_LENGTH, 0));
+    GLint last_unpack_row_length = 0;
+    glGetIntegerv(GL_UNPACK_ROW_LENGTH, &last_unpack_row_length);
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 #endif
-    GL_CALL(glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels));
-
-    // Store our identifier
-    io.Fonts->SetTexID((ImTextureID)(intptr_t)bd->FontTexture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
 
     // Restore state
-    GL_CALL(glBindTexture(GL_TEXTURE_2D, last_texture));
+    glBindTexture(GL_TEXTURE_2D, last_texture);
+#ifdef GL_UNPACK_ROW_LENGTH
+    glPixelStorei(GL_UNPACK_ROW_LENGTH, last_unpack_row_length);
+#endif
+    if (const GLenum error = glGetError(); error != 0)
+    {
+        glDeleteTextures(1, &texture);
+        fprintf(stderr, "ERROR: ImGui OpenGL backend font texture upload failed (GL error 0x%x).\n", error);
+        return false;
+    }
+    bd->FontTexture = texture;
+    io.Fonts->SetTexID((ImTextureID)(intptr_t)texture);
 
     return true;
 }
@@ -893,44 +909,62 @@ bool    ImGui_ImplOpenGL3_CreateDeviceObjects()
         fragment_shader = fragment_shader_glsl_130;
     }
 
-    // Create shaders
-    const GLchar* vertex_shader_with_version[2] = { bd->GlslVersionString, vertex_shader };
-    GLuint vert_handle;
-    GL_CALL(vert_handle = glCreateShader(GL_VERTEX_SHADER));
-    glShaderSource(vert_handle, 2, vertex_shader_with_version, nullptr);
-    glCompileShader(vert_handle);
-    CheckShader(vert_handle, "vertex shader");
+    const auto compile = [bd](GLenum type, const GLchar* source, const char* description) -> GLuint
+    {
+        const GLuint shader = glCreateShader(type);
+        if (!shader)
+        {
+            fprintf(stderr, "ERROR: ImGui OpenGL backend could not allocate its %s.\n", description);
+            return 0;
+        }
+        const GLchar* source_with_version[2] = { bd->GlslVersionString, source };
+        glShaderSource(shader, 2, source_with_version, nullptr);
+        glCompileShader(shader);
+        if (CheckShader(shader, description))
+            return shader;
+        glDeleteShader(shader);
+        return 0;
+    };
 
-    const GLchar* fragment_shader_with_version[2] = { bd->GlslVersionString, fragment_shader };
-    GLuint frag_handle;
-    GL_CALL(frag_handle = glCreateShader(GL_FRAGMENT_SHADER));
-    glShaderSource(frag_handle, 2, fragment_shader_with_version, nullptr);
-    glCompileShader(frag_handle);
-    CheckShader(frag_handle, "fragment shader");
+    const GLuint vert_handle = compile(GL_VERTEX_SHADER, vertex_shader, "vertex shader");
+    const GLuint frag_handle = vert_handle ? compile(GL_FRAGMENT_SHADER, fragment_shader, "fragment shader") : 0;
+    bool linked = false;
+    if (vert_handle && frag_handle)
+    {
+        bd->ShaderHandle = glCreateProgram();
+        if (bd->ShaderHandle)
+        {
+            glAttachShader(bd->ShaderHandle, vert_handle);
+            glAttachShader(bd->ShaderHandle, frag_handle);
+            glLinkProgram(bd->ShaderHandle);
+            linked = CheckProgram(bd->ShaderHandle, "shader program");
+            glDetachShader(bd->ShaderHandle, vert_handle);
+            glDetachShader(bd->ShaderHandle, frag_handle);
+        }
+        else
+            fprintf(stderr, "ERROR: ImGui OpenGL backend could not allocate its shader program.\n");
+    }
+    if (vert_handle)
+        glDeleteShader(vert_handle);
+    if (frag_handle)
+        glDeleteShader(frag_handle);
 
-    // Link
-    bd->ShaderHandle = glCreateProgram();
-    glAttachShader(bd->ShaderHandle, vert_handle);
-    glAttachShader(bd->ShaderHandle, frag_handle);
-    glLinkProgram(bd->ShaderHandle);
-    CheckProgram(bd->ShaderHandle, "shader program");
+    bool ready = false;
+    if (linked)
+    {
+        bd->AttribLocationTex = glGetUniformLocation(bd->ShaderHandle, "Texture");
+        bd->AttribLocationProjMtx = glGetUniformLocation(bd->ShaderHandle, "ProjMtx");
+        bd->AttribLocationVtxPos = (GLuint)glGetAttribLocation(bd->ShaderHandle, "Position");
+        bd->AttribLocationVtxUV = (GLuint)glGetAttribLocation(bd->ShaderHandle, "UV");
+        bd->AttribLocationVtxColor = (GLuint)glGetAttribLocation(bd->ShaderHandle, "Color");
 
-    glDetachShader(bd->ShaderHandle, vert_handle);
-    glDetachShader(bd->ShaderHandle, frag_handle);
-    glDeleteShader(vert_handle);
-    glDeleteShader(frag_handle);
-
-    bd->AttribLocationTex = glGetUniformLocation(bd->ShaderHandle, "Texture");
-    bd->AttribLocationProjMtx = glGetUniformLocation(bd->ShaderHandle, "ProjMtx");
-    bd->AttribLocationVtxPos = (GLuint)glGetAttribLocation(bd->ShaderHandle, "Position");
-    bd->AttribLocationVtxUV = (GLuint)glGetAttribLocation(bd->ShaderHandle, "UV");
-    bd->AttribLocationVtxColor = (GLuint)glGetAttribLocation(bd->ShaderHandle, "Color");
-
-    // Create buffers
-    glGenBuffers(1, &bd->VboHandle);
-    glGenBuffers(1, &bd->ElementsHandle);
-
-    ImGui_ImplOpenGL3_CreateFontsTexture();
+        glGenBuffers(1, &bd->VboHandle);
+        glGenBuffers(1, &bd->ElementsHandle);
+        if (bd->VboHandle && bd->ElementsHandle)
+            ready = ImGui_ImplOpenGL3_CreateFontsTexture();
+        else
+            fprintf(stderr, "ERROR: ImGui OpenGL backend could not allocate its draw buffers.\n");
+    }
 
     // Restore modified GL state
     glBindTexture(GL_TEXTURE_2D, last_texture);
@@ -942,7 +976,14 @@ bool    ImGui_ImplOpenGL3_CreateDeviceObjects()
     glBindVertexArray(last_vertex_array);
 #endif
 
-    return true;
+    for (GLenum error; (error = glGetError()) != 0;)
+    {
+        fprintf(stderr, "ERROR: ImGui OpenGL backend device creation failed (GL error 0x%x).\n", error);
+        ready = false;
+    }
+    if (!ready)
+        ImGui_ImplOpenGL3_DestroyDeviceObjects();
+    return ready;
 }
 
 void    ImGui_ImplOpenGL3_DestroyDeviceObjects()

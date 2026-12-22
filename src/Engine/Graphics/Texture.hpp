@@ -149,10 +149,12 @@ public:
 	void generateMipmaps();
 
 	// Static helper methods for texture creation
-	static GLuint createEmptyTexture2D(int width, int height, Format format);
-	static GLuint createEmptyCubemap(int size, Format format);
+	static Texture createEmptyCubemap(int size, Format format);
 
 private:
+	static Texture uploadImage(int width, int height, int channels, const void* data, bool srgb,
+							   GLenum sourceFormat = 0);
+
 	// Convert enum values to OpenGL constants
 	static GLenum toGLInternalFormat(Format format);
 	static GLenum toGLFormat(Format format);

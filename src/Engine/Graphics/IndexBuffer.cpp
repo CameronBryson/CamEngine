@@ -2,14 +2,12 @@
 #include "IndexBuffer.hpp"
 #include "OpenGLUtil.hpp" 
 
-IndexBuffer::IndexBuffer(const std::vector<unsigned>& indices) : mCount(indices.size())
+IndexBuffer::IndexBuffer(const std::vector<unsigned>& indices)
+	// The element binding belongs to a VAO. Upload before installing that binding.
+	: mEBO(gl::uploadStaticBuffer(GL_COPY_WRITE_BUFFER, GL_COPY_WRITE_BUFFER_BINDING, indices.size() * sizeof(unsigned),
+								  indices.data(), "Mesh index upload")),
+	  mCount(indices.size())
 {
-	GL_CHECK(glGenBuffers(1, &mEBO));
-	GL_CHECK(glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mEBO));
-	GL_CHECK(glBufferData(GL_ELEMENT_ARRAY_BUFFER, mCount * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW));
-	// If 'indices' was an rvalue, it has been moved from and is now empty.
-	// If 'indices' was an lvalue, a copy was made, and the original remains untouched.
-	// The local 'indices' vector will be destroyed here, freeing its memory if it was moved.
 }
 
 IndexBuffer::~IndexBuffer()
